@@ -1,0 +1,65 @@
+{
+  "visit_id": "dev_01_clean_baseline",
+  "title": "Dev 01 — Clean Modern PV + Battery Install (Baseline)",
+  "checklist_id": "pv_express_conditional.en",
+  "homeowner_phone": "4915162495729",
+  "arrival_verified": true,
+  "otp_code": null,
+  "photo_map": {
+    "photo_01": "Images/Gemini_Generated_Image_lvx4omlvx4omlvx4.jpeg",
+    "photo_02": "Images/Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
+    "photo_03": "Images/Gemini_Generated_Image_dick59dick59dick.jpeg",
+    "photo_04": "data/generated_images/edge_03_service_connection_box_pv_sticker.jpg"
+  },
+  "transcript": {
+    "meetingName": "Clean detached house PV + battery check",
+    "segments": [
+      {
+        "timeSeconds": 5.0,
+        "speaker": "Speaker 1",
+        "text": "Good morning! So today we're looking at rooftop PV and battery storage, no wallbox needed?",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 11.5,
+        "speaker": "Speaker 2",
+        "text": "Exactly, include the battery storage, no EV wallbox.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 22.0,
+        "speaker": "Speaker 1",
+        "text": "When would you want the installation carried out?",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 26.4,
+        "speaker": "Speaker 2",
+        "text": "In two to three months works best for us.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 40.0,
+        "speaker": "Speaker 1",
+        "text": "Roof has clean Frankfurt pan tiles, scaffolding fits easily on the lawn, and your modern meter cabinet has a free bay so no cabinet replacement needed.",
+        "source_type": "transcript"
+      }
+    ]
+  },
+  "photo_observations": {},
+  "stage2": {
+    "claims": [],
+    "photo_promises": [],
+    "transcript_hazards": [],
+    "unlisted_transcript_hazard": null
+  },
+  "human_overrides": {},
+  "items": {},
+  "visible_item_ids": [],
+  "flags": [],
+  "export_gate": {
+    "ready": false,
+    "blocking_items": [],
+    "pending_signatures": []
+  }
+}

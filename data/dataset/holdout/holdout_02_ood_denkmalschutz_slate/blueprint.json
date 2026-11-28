@@ -1,0 +1,34 @@
+{
+  "summary": "Unseen OOD #1: Homeowner denies heritage protection and claims Frankfurt pan tiles, while facade/roof photo reveals official DENKMALSCHUTZ monument plaque + natural slate roof.",
+  "expected_items": {
+    "6c27d96c-a094-4a04-a792-66b929c22029": "7-10 kWp",
+    "b5e75f13-f2fc-4213-8877-e749616d3f8e": "Yes",
+    "9e6950c6-70b7-4121-acb7-f4a348826585": "As soon as possible",
+    "b9ff8b42-c19f-4c29-977e-0a5eaaf41984": "No",
+    "e38f2040-5ad2-462f-8bc6-6a44b1dc9762": "Yes",
+    "f2e029d6-2700-460b-b79b-1c1789c52e39": "Owner and primary residence",
+    "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b": "Other",
+    "9e18fc3f-02f8-4064-bc94-9179ee9393de": "No"
+  },
+  "expected_missing": [
+    "8386b490-4831-4fd2-b8b1-2b2029872d15"
+  ],
+  "expected_conflicts": [
+    "e38f2040-5ad2-462f-8bc6-6a44b1dc9762",
+    "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b"
+  ],
+  "expected_hazard_rules": [
+    "unlisted_blocker"
+  ],
+  "optional_hazard_rules": [
+    "roof_obstacles_shading"
+  ],
+  "expected_image_slots": {
+    "9b1143a1-f60c-4c6a-8344-c20a9f6817ee:fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": [
+      "Images/Gemini_Generated_Image_dick59dick59dick.jpeg"
+    ],
+    "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287:d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0": [
+      "data/generated_images/edge_03_service_connection_box_pv_sticker.jpg"
+    ]
+  }
+}

@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reonic Site Visit Copilot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-canvas: #F3F6F8;
+      --bg-surface: #FFFFFF;
+      --border-line: #D5DEE6;
+      --ink-primary: #0F2230;
+      --ink-muted: #4A6070;
+      --reonic-blue: #1D4ED8;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+    }
+    .mono { font-family: 'IBM Plex Mono', monospace; }
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-line);
+      border-radius: 6px;
+    }
+    .seg-flash {
+      animation: pulseRow 2.2s ease-out;
+    }
+    @keyframes pulseRow {
+      0% { background-color: #FEF08A; }
+      100% { background-color: transparent; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Workbench Bar -->
+  <header class="bg-white border-b border-[#D5DEE6] sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded bg-[#0F2230] text-white font-bold flex items-center justify-center text-sm">R</div>
+        <div>
+          <h1 class="text-base font-bold leading-tight text-[#0F2230]">Reonic Site Visit Copilot</h1>
+          <p class="text-xs text-[#4A6070]">Multimodal h360Offer checklist reconciliation &amp; planner handoff</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="demoSelect" class="text-sm border border-[#D5DEE6] rounded px-2.5 py-1.5 bg-white text-[#0F2230] min-w-[230px]">
+          <option value="">Select a site visit...</option>
+        </select>
+
+        <select id="checklistSelect" onchange="onSwitchChecklist(this.value)" class="text-sm border border-[#D5DEE6] rounded px-2.5 py-1.5 bg-white text-[#0F2230] max-w-[230px]" title="Active installer checklist template">
+        </select>
+
+        <label class="text-xs border border-[#D5DEE6] hover:bg-slate-50 rounded px-2.5 py-1.5 cursor-pointer font-medium text-[#0F2230]">
+          Upload checklist JSON
+          <input type="file" accept=".json" class="hidden" onchange="uploadCustomChecklist(this)" />
+        </label>
+
+        <button id="btn2fa" onclick="open2faModal()" class="text-xs border border-[#D5DEE6] rounded px-2.5 py-1.5 font-medium hover:bg-slate-50">
+          Verify arrival (2FA)
+        </button>
+
+        <button id="btnRun" onclick="runCopilot()" class="text-sm bg-[#0F2230] hover:bg-[#1c384e] text-white font-semibold rounded px-4 py-1.5 disabled:opacity-50">
+          Fill checklist from visit
+        </button>
+
+        <button id="btnExport" onclick="exportChecklist()" class="text-sm font-semibold rounded px-3.5 py-1.5 border border-[#D5DEE6] bg-white text-[#0F2230]">
+          Export for planner
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation & Status Strip -->
+    <div class="max-w-[1600px] mx-auto px-5 py-2 border-t border-[#E6ECF1] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2">
+        <button onclick="setMainView('checklist', 'all')" id="tabAll" class="px-3 py-1 rounded font-semibold bg-[#0F2230] text-white">All checklist items</button>
+        <button onclick="setMainView('checklist', 'attention')" id="tabAttention" class="px-3 py-1 rounded font-medium text-[#4A6070] hover:bg-slate-200">Needs attention</button>
+        <button onclick="setMainView('benchmark', 'all')" id="tabBench" class="px-3 py-1 rounded font-medium text-[#4A6070] hover:bg-slate-200">Evaluation benchmark</button>
+      </div>
+
+      <div id="metricsStrip" class="flex flex-wrap items-center gap-3 font-medium"></div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-[1600px] w-full mx-auto px-5 py-5 flex-1">
+    <!-- Checklist Workbench View -->
+    <div id="viewChecklist" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left 7 cols: Native Reonic Checklist Spine -->
+      <section class="lg:col-span-7 space-y-4" id="checklistContainer">
+        <div class="panel p-8 text-center text-[#4A6070]">
+          <p class="text-sm font-medium">Choose a demo visit above (or create a blank visit) and click <strong>Fill checklist from visit</strong>.</p>
+        </div>
+      </section>
+
+      <!-- Right 5 cols: Sticky Evidence, Hazards & Multi-Source Intake -->
+      <aside class="lg:col-span-5 lg:sticky lg:top-[108px] space-y-4">
+        <div class="panel overflow-hidden">
+          <div class="flex border-b border-[#D5DEE6] bg-[#F8FAFC] text-xs font-semibold">
+            <button onclick="setRightTab('flags')" id="rtFlags" class="flex-1 py-2.5 px-3 border-b-2 border-[#0F2230] text-[#0F2230]">Planner flags &amp; follow-up</button>
+            <button onclick="setRightTab('transcript')" id="rtTranscript" class="flex-1 py-2.5 px-3 text-[#4A6070]">Transcript &amp; sources</button>
+            <button onclick="setRightTab('photos')" id="rtPhotos" class="flex-1 py-2.5 px-3 text-[#4A6070]">Site photos</button>
+          </div>
+
+          <!-- Tab 1: Planner Flags & Missing SMS -->
+          <div id="paneFlags" class="p-4 space-y-3 max-h-[74vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-[#4A6070]">Detected risks &amp; installation blockers</span>
+              <button onclick="openSmsModal()" class="text-xs bg-amber-50 border border-amber-300 text-amber-900 font-semibold px-2.5 py-1 rounded hover:bg-amber-100">
+                Ask homeowner via SMS
+              </button>
+            </div>
+            <div id="flagsList" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Tab 2: Transcript + Voice Note + Email Add -->
+          <div id="paneTranscript" class="hidden p-4 space-y-3 max-h-[74vh] flex flex-col">
+            <div class="border border-[#D5DEE6] rounded p-3 bg-[#F8FAFC] space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-[#0F2230]">Add post-visit voice note (Gradium STT) or homeowner email</span>
+                <div class="flex items-center gap-1.5">
+                  <button id="btnRec" onclick="toggleMicRecording()" class="text-xs bg-white border border-[#D5DEE6] hover:bg-slate-100 font-semibold px-2.5 py-1 rounded text-[#0F2230]">
+                    Record voice note
+                  </button>
+                  <label class="text-xs bg-white border border-[#D5DEE6] hover:bg-slate-100 font-medium px-2 py-1 rounded cursor-pointer">
+                    Upload .wav
+                    <input type="file" accept=".wav,audio/wav" class="hidden" onchange="uploadWavNote(this)" />
+                  </label>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <input id="emailInput" type="text" placeholder="Paste homeowner email/WhatsApp reply or typed field note..." class="flex-1 text-xs border border-[#D5DEE6] rounded px-2.5 py-1.5 bg-white" />
+                <button onclick="submitEmailSource()" class="text-xs bg-[#0F2230] text-white font-semibold px-3 py-1.5 rounded">Add</button>
+              </div>
+            </div>
+
+            <div id="transcriptFeed" class="space-y-1.5 overflow-y-auto max-h-[54vh] pr-1 text-xs"></div>
+          </div>
+
+          <!-- Tab 3: Site Photos & Inspector -->
+          <div id="panePhotos" class="hidden p-4 space-y-3 max-h-[74vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-[#4A6070]">Unsorted &amp; assigned site photos</span>
+              <label class="text-xs bg-[#0F2230] text-white font-semibold px-2.5 py-1 rounded cursor-pointer">
+                + Add site photo
+                <input type="file" accept="image/*" class="hidden" onchange="uploadSitePhoto(this, null, null)" />
+              </label>
+            </div>
+            <div id="activePhotoInspector" class="hidden border border-[#D5DEE6] rounded p-3 bg-[#F8FAFC] space-y-2"></div>
+            <div id="photoGrid" class="grid grid-cols-2 gap-2.5"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Benchmark Scorecard View -->
+    <div id="viewBenchmark" class="hidden space-y-5">
+      <div id="benchmarkContent" class="panel p-6"></div>
+    </div>
+  </main>
+
+  <!-- Toast Status Banner -->
+  <div id="toast" class="fixed bottom-4 right-4 hidden bg-[#0F2230] text-white text-xs font-medium px-4 py-2.5 rounded shadow-lg z-50"></div>
+
+  <!-- Vonage Arrival 2FA Modal -->
+  <div id="modal2fa" class="fixed inset-0 bg-slate-900/40 hidden items-center justify-center z-50 p-4">
+    <div class="panel max-w-md w-full p-5 space-y-3 bg-white">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-sm">Verify consultant arrival (Vonage 2FA)</h3>
+        <button onclick="closeModal('modal2fa')" class="text-slate-500 text-sm">Close</button>
+      </div>
+      <p class="text-xs text-[#4A6070]">Sends a 6-digit Reonic verification code to the homeowner's phone so they can confirm the consultant was sent by Reonic.</p>
+      <div class="space-y-2">
+        <label class="block text-xs font-medium">Homeowner phone</label>
+        <div class="flex gap-2">
+          <input id="otpPhone" type="text" value="4915162495729" class="flex-1 border border-[#D5DEE6] rounded px-2.5 py-1.5 text-xs mono" />
+          <button onclick="send2faCode(false)" class="bg-[#0F2230] text-white text-xs font-semibold px-3 py-1.5 rounded">Send SMS</button>
+          <button onclick="send2faCode(true)" class="border border-[#D5DEE6] text-xs font-medium px-2.5 py-1.5 rounded" title="Simulate without SMS credits">Dry run</button>
+        </div>
+      </div>
+      <div id="otpStatus" class="text-xs text-[#4A6070] mono"></div>
+      <div class="flex gap-2 pt-1">
+        <input id="otpCodeInput" type="text" placeholder="Enter 6-digit code" class="flex-1 border border-[#D5DEE6] rounded px-2.5 py-1.5 text-xs mono" />
+        <button onclick="verify2faCode()" class="bg-emerald-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded">Verify code</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vonage Ask Homeowner SMS Modal -->
+  <div id="modalSms" class="fixed inset-0 bg-slate-900/40 hidden items-center justify-center z-50 p-4">
+    <div class="panel max-w-lg w-full p-5 space-y-3 bg-white">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-sm">Request missing details from homeowner (Vonage SMS)</h3>
+        <button onclick="closeModal('modalSms')" class="text-slate-500 text-sm">Close</button>
+      </div>
+      <p class="text-xs text-[#4A6070]">Drafted automatically from required missing items (excluding photos already mentioned on the consultant's camera roll).</p>
+      <div>
+        <label class="block text-xs font-medium mb-1">Recipient phone</label>
+        <input id="smsPhone" type="text" value="4915162495729" class="w-full border border-[#D5DEE6] rounded px-2.5 py-1.5 text-xs mono" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium mb-1">Message preview (editable)</label>
+        <textarea id="smsText" rows="6" class="w-full border border-[#D5DEE6] rounded p-2.5 text-xs"></textarea>
+      </div>
+      <div id="smsDeliveryInfo" class="text-xs text-[#4A6070] mono"></div>
+      <div class="flex justify-end gap-2">
+        <button onclick="copySmsDraft()" class="border border-[#D5DEE6] text-xs font-medium px-3 py-1.5 rounded">Copy text</button>
+        <button onclick="sendMissingSms(false)" class="bg-[#0F2230] text-white text-xs font-semibold px-4 py-1.5 rounded">Send via Vonage SMS</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+let BOOT = { checklists: [], demo_cases: [], benchmark: null };
+let VISIT = null;
+let CHECKLIST = null;
+let FILTER_MODE = 'all';
+let ACTIVE_VIEW = 'checklist';
+
+// WebAudio 16kHz PCM -> WAV recorder state
+let audioCtx = null, mediaStream = null, scriptProc = null, pcmChunks = [], isRecording = false;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+}
+
+function fmtTime(sec) {
+  if (sec === null || sec === undefined) return '00:00';
+  const s = Math.round(Number(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
+function esc(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function initApp() {
+  const r = await fetch('/api/bootstrap');
+  BOOT = await r.json();
+  renderSelectors();
+  renderBenchmark();
+  if (BOOT.demo_cases.length > 0) {
+    const first = BOOT.demo_cases[0];
+    document.getElementById('demoSelect').value = `demo:${first.split}:${first.case_id}`;
+    await loadSelectedVisit(`demo:${first.split}:${first.case_id}`);
+  } else if (BOOT.checklists.length > 0) {
+    await createNewBlankVisit();
+  }
+}
+
+function renderSelectors() {
+  const ds = document.getElementById('demoSelect');
+  let html = `<option value="new">+ Create blank site visit...</option>`;
+  if (BOOT.demo_cases.length) {
+    html += `<optgroup label="Dataset Site Visits">`;
+    for (const c of BOOT.demo_cases) {
+      const tag = c.split === 'holdout' ? '[Holdout]' : '[Dev]';
+      html += `<option value="demo:${c.split}:${c.case_id}">${esc(tag)} ${esc(c.title)} (${c.photo_count} photos)</option>`;
+    }
+    html += `</optgroup>`;
+  }
+  ds.innerHTML = html;
+  ds.onchange = (e) => loadSelectedVisit(e.target.value);
+
+  const cs = document.getElementById('checklistSelect');
+  cs.innerHTML = BOOT.checklists.map(c =>
+    `<option value="${esc(c.id)}">${esc(c.name)}</option>`
+  ).join('');
+}
+
+async function loadSelectedVisit(val) {
+  if (!val) return;
+  if (val === 'new') {
+    await createNewBlankVisit();
+    return;
+  }
+  const [, split, caseId] = val.split(':');
+  showToast(`Loading ${caseId}...`);
+  const r = await fetch(`/api/visits/load-demo/${split}/${caseId}`, { method: 'POST' });
+  const data = await r.json();
+  VISIT = data.visit;
+  CHECKLIST = data.checklist;
+  document.getElementById('checklistSelect').value = VISIT.checklist_id;
+  renderAll();
+}
+
+async function createNewBlankVisit() {
+  const cid = document.getElementById('checklistSelect').value || 'checklist.example.en';
+  const r = await fetch('/api/visits', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ title: 'Custom On-Site Visit', checklist_id: cid })
+  });
+  const data = await r.json();
+  VISIT = data.visit;
+  CHECKLIST = data.checklist;
+  renderAll();
+}
+
+async function onSwitchChecklist(newCid) {
+  if (!VISIT || !newCid || newCid === VISIT.checklist_id) return;
+  showToast(`Switching checklist template to ${newCid}...`);
+  const r = await fetch(`/api/visits/${VISIT.visit_id}/switch-checklist`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ checklist_id: newCid })
+  });
+  const data = await r.json();
+  VISIT = data.visit;
+  CHECKLIST = data.checklist;
+  renderAll();
+}
+
+async function uploadCustomChecklist(input) {
+  if (!input.files.length) return;
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  const r = await fetch('/api/checklists/upload', { method: 'POST', body: fd });
+  if (!r.ok) { showToast('Invalid Reonic checklist JSON'); return; }
+  const data = await r.json();
+  const rb = await fetch('/api/bootstrap');
+  BOOT = await rb.json();
+  renderSelectors();
+  document.getElementById('checklistSelect').value = data.id;
+  await onSwitchChecklist(data.id);
+  showToast(`Loaded custom checklist: ${data.name}`);
+}
+
+async function runCopilot() {
+  if (!VISIT) return;
+  const btn = document.getElementById('btnRun');
+  btn.disabled = true;
+  btn.textContent = 'Analyzing photos & transcript...';
+  try {
+    const r = await fetch(`/api/visits/${VISIT.visit_id}/run`, { method: 'POST' });
+    const data = await r.json();
+    VISIT = data.visit;
+    CHECKLIST = data.checklist;
+    renderAll();
+    showToast('Checklist filled and cross-checked.');
+  } catch (e) {
+    showToast('Pipeline run failed: ' + e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Fill checklist from visit';
+  }
+}
+
+function setMainView(view, filter) {
+  ACTIVE_VIEW = view;
+  FILTER_MODE = filter;
+  document.getElementById('viewChecklist').classList.toggle('hidden', view !== 'checklist');
+  document.getElementById('viewBenchmark').classList.toggle('hidden', view !== 'benchmark');
+
+  const activeCls = 'px-3 py-1 rounded font-semibold bg-[#0F2230] text-white';
+  const idleCls = 'px-3 py-1 rounded font-medium text-[#4A6070] hover:bg-slate-200';
+  document.getElementById('tabAll').className = (view === 'checklist' && filter === 'all') ? activeCls : idleCls;
+  document.getElementById('tabAttention').className = (view === 'checklist' && filter === 'attention') ? activeCls : idleCls;
+  document.getElementById('tabBench').className = (view === 'benchmark') ? activeCls : idleCls;
+  if (view === 'checklist') renderChecklist();
+}
+
+function setRightTab(tab) {
+  for (const [id, pane] of [['rtFlags','paneFlags'], ['rtTranscript','paneTranscript'], ['rtPhotos','panePhotos']]) {
+    const isAct = id.toLowerCase().includes(tab);
+    document.getElementById(pane).classList.toggle('hidden', !isAct);
+    document.getElementById(id).className = isAct
+      ? 'flex-1 py-2.5 px-3 border-b-2 border-[#0F2230] text-[#0F2230] font-semibold'
+      : 'flex-1 py-2.5 px-3 text-[#4A6070] font-medium hover:text-[#0F2230]';
+  }
+}
+
+function renderAll() {
+  if (!VISIT || !CHECKLIST) return;
+  renderMetricsAndHeader();
+  renderChecklist();
+  renderFlags();
+  renderTranscript();
+  renderPhotos();
+}
+
+function renderMetricsAndHeader() {
+  const visSet = new Set(VISIT.visible_item_ids || []);
+  let filled = 0, conflicts = 0, missing = 0, needsHuman = 0;
+  for (const [id, it] of Object.entries(VISIT.items || {})) {
+    if (!visSet.has(id) || it.item_type === 'Signature') continue;
+    if (it.status === 'filled') filled++;
+    else if (it.status === 'conflict') conflicts++;
+    else if (it.status === 'needs_human') needsHuman++;
+    else if (it.status === 'missing') missing++;
+  }
+  const highFlags = (VISIT.flags || []).filter(f => f.level === 'high').length;
+  document.getElementById('metricsStrip').innerHTML = `
+    <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">${filled} filled</span>
+    <span class="px-2 py-0.5 rounded ${conflicts ? 'bg-red-50 text-red-800 border border-red-200 font-bold' : 'text-[#4A6070]'}">${conflicts} conflicts</span>
+    <span class="px-2 py-0.5 rounded ${needsHuman ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'text-[#4A6070]'}">${needsHuman} needs review</span>
+    <span class="px-2 py-0.5 rounded text-[#4A6070]">${missing} missing</span>
+    <span class="px-2 py-0.5 rounded ${highFlags ? 'bg-red-100 text-red-900 font-bold' : 'text-[#4A6070]'}">${(VISIT.flags || []).length} risk flags</span>
+  `;
+
+  const b2fa = document.getElementById('btn2fa');
+  if (VISIT.arrival_verified) {
+    b2fa.textContent = 'Arrival verified (2FA)';
+    b2fa.className = 'text-xs border border-emerald-300 bg-emerald-50 text-emerald-900 rounded px-2.5 py-1.5 font-semibold';
+  } else {
+    b2fa.textContent = 'Verify arrival (2FA)';
+    b2fa.className = 'text-xs border border-[#D5DEE6] rounded px-2.5 py-1.5 font-medium hover:bg-slate-50';
+  }
+
+  const bExp = document.getElementById('btnExport');
+  const blockers = VISIT.export_gate?.blocking_items || [];
+  if (VISIT.export_gate?.ready) {
+    bExp.textContent = 'Ready for planner (Export JSON)';
+    bExp.className = 'text-sm font-semibold rounded px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white';
+  } else {
+    bExp.textContent = `Export blocked (${blockers.length})`;
+    bExp.className = 'text-sm font-semibold rounded px-3.5 py-1.5 border border-red-300 bg-red-50 text-red-900 hover:bg-red-100';
+  }
+}
+
+function statusBadge(st) {
+  const map = {
+    filled: ['Filled', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+    conflict: ['Conflict', 'bg-red-50 text-red-800 border-red-300 font-bold'],
+    needs_human: ['Needs review', 'bg-amber-50 text-amber-900 border-amber-300 font-semibold'],
+    missing: ['Missing', 'bg-slate-100 text-slate-600 border-slate-300']
+  };
+  const [lbl, cls] = map[st] || map.missing;
+  return `<span class="text-[11px] px-2 py-0.5 rounded border ${cls}">${lbl}</span>`;
+}
+
+function renderEvidenceChips(evidence) {
+  if (!evidence || !evidence.length) return '';
+  return `<div class="flex flex-wrap gap-1.5 mt-2">` + evidence.map(ev => {
+    if (ev.type === 'photo') {
+      return `<button onclick="inspectPhoto('${esc(ev.photo_id)}')" class="text-[11px] mono px-2 py-0.5 rounded border border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100" title="${esc(ev.note || '')}">Photo ${esc(ev.photo_id)}</button>`;
+    }
+    if (ev.type === 'human') {
+      return `<span class="text-[11px] px-2 py-0.5 rounded border border-emerald-200 bg-emerald-50 text-emerald-900">Human verified</span>`;
+    }
+    const label = ev.source_type === 'email' || ev.type === 'email' ? 'Email' : (ev.type === 'voice_note' ? 'Voice note' : fmtTime(ev.time_seconds));
+    return `<button onclick="jumpToSegment(${ev.segment_index ?? 0})" class="text-[11px] px-2 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-900 hover:bg-indigo-100 text-left max-w-full truncate" title="${esc(ev.quote || '')}">${esc(label)}: "${esc((ev.quote || ev.note || '').slice(0, 58))}"</button>`;
+  }).join('') + `</div>`;
+}
+
+function renderChecklist() {
+  const container = document.getElementById('checklistContainer');
+  if (!CHECKLIST || !VISIT) return;
+  const visSet = new Set(VISIT.visible_item_ids || []);
+  const blockerSet = new Set(VISIT.export_gate?.blocking_items || []);
+  let html = '';
+
+  for (const block of CHECKLIST.blocks) {
+    let segsHtml = '';
+    for (const seg of block.segments) {
+      let itemsHtml = '';
+      for (const item of seg.items) {
+        if (!visSet.has(item.id)) continue;
+
+        if (item.type === 'Title') {
+          if (FILTER_MODE === 'attention') continue;
+          itemsHtml += `<div class="pt-3 pb-1 border-b border-slate-100"><h4 class="text-sm font-bold text-[#0F2230]">${esc(item.title)}</h4></div>`;
+          continue;
+        }
+        if (item.type === 'Description') {
+          if (FILTER_MODE === 'attention') continue;
+          itemsHtml += `<div class="text-xs text-[#4A6070] bg-slate-50 border border-slate-200 rounded p-2.5">${esc(item.title)} ${item.description ? '— ' + esc(item.description) : ''}</div>`;
+          continue;
+        }
+        if (!['Radio','Checkbox','Freetext','Image','Signature'].includes(item.type)) continue;
+
+        const fi = VISIT.items[item.id] || { status: 'missing', value: null, evidence: [], image_parts: {} };
+        if (FILTER_MODE === 'attention' && (fi.status === 'filled' || item.type === 'Signature')) continue;
+
+        const isBlocker = blockerSet.has(item.id);
+        const rowBorder = fi.status === 'conflict' ? 'border-red-300 bg-red-50/20' : (isBlocker ? 'border-amber-300' : 'border-[#E2E8F0]');
+
+        itemsHtml += `<div id="item-${esc(item.id)}" class="border ${rowBorder} rounded p-3.5 bg-white space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-sm font-semibold text-[#0F2230]">${esc(item.title)}</span>
+              ${item.required && item.type !== 'Signature' ? '<span class="text-xs text-red-600 font-semibold ml-1">*</span>' : ''}
+              ${isBlocker ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">Blocks export</span>' : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${fi.confidence > 0 ? `<span class="text-[11px] mono text-[#4A6070]">${Math.round(fi.confidence * 100)}%</span>` : ''}
+              ${item.type === 'Signature' ? '<span class="text-[11px] px-2 py-0.5 rounded border border-slate-200 text-slate-500">Sign on device</span>' : statusBadge(fi.status)}
+            </div>
+          </div>`;
+
+        // Conflict 1-click resolution banner
+        if (fi.status === 'conflict') {
+          const pDisp = Array.isArray(fi.photo_candidate) ? fi.photo_candidate.join(', ') : fi.photo_candidate;
+          const tDisp = Array.isArray(fi.transcript_candidate) ? fi.transcript_candidate.join(', ') : fi.transcript_candidate;
+          itemsHtml += `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded bg-red-50 border border-red-200 text-xs">
+              <div class="bg-white p-2 rounded border border-red-100 flex flex-col justify-between gap-2">
+                <div><span class="font-semibold text-[#4A6070] block">Photo evidence:</span><span class="font-bold text-[#0F2230]">${esc(pDisp || '—')}</span></div>
+                <button onclick="resolveConflict('${esc(item.id)}', 'photo')" class="w-full py-1 px-2 rounded bg-[#0F2230] text-white font-semibold hover:bg-slate-800">Keep photo value</button>
+              </div>
+              <div class="bg-white p-2 rounded border border-red-100 flex flex-col justify-between gap-2">
+                <div><span class="font-semibold text-[#4A6070] block">Spoken statement:</span><span class="font-bold text-[#0F2230]">${esc(tDisp || '—')}</span></div>
+                <button onclick="resolveConflict('${esc(item.id)}', 'transcript')" class="w-full py-1 px-2 rounded border border-[#0F2230] text-[#0F2230] font-semibold hover:bg-slate-100">Use spoken value</button>
+              </div>
+            </div>`;
+        }
+
+        // Control by type
+        if (item.type === 'Radio') {
+          itemsHtml += `<div class="flex flex-wrap gap-1.5 pt-0.5">` + (item.parts || []).map(p => {
+            const sel = fi.value === p.text;
+            const cls = sel ? 'bg-[#0F2230] text-white border-[#0F2230] font-semibold' : 'bg-white text-[#0F2230] border-[#D5DEE6] hover:bg-slate-50';
+            return `<button onclick="patchItem('${esc(item.id)}', ${JSON.stringify(p.text).replace(/"/g, '&quot;')})" class="text-xs px-2.5 py-1 rounded border ${cls}">${esc(p.text)}</button>`;
+          }).join('') + `</div>`;
+        } else if (item.type === 'Checkbox') {
+          const curArr = Array.isArray(fi.value) ? fi.value : [];
+          itemsHtml += `<div class="flex flex-wrap gap-1.5 pt-0.5">` + (item.parts || []).map(p => {
+            const sel = curArr.includes(p.text);
+            const cls = sel ? 'bg-[#0F2230] text-white border-[#0F2230] font-semibold' : 'bg-white text-[#0F2230] border-[#D5DEE6] hover:bg-slate-50';
+            return `<button onclick="toggleCheckbox('${esc(item.id)}', ${JSON.stringify(p.text).replace(/"/g, '&quot;')})" class="text-xs px-2.5 py-1 rounded border ${cls}">${sel ? '✓ ' : ''}${esc(p.text)}</button>`;
+          }).join('') + `</div>`;
+        } else if (item.type === 'Freetext') {
+          itemsHtml += `<div class="flex gap-2">
+            <input type="text" value="${esc(fi.value || '')}" id="ft-${esc(item.id)}" placeholder="Empty — enter or extract from visit..." class="flex-1 text-xs border border-[#D5DEE6] rounded px-2.5 py-1.5" />
+            <button onclick="saveFreetext('${esc(item.id)}')" class="text-xs px-2.5 py-1 rounded border border-[#D5DEE6] hover:bg-slate-100 font-medium">Save</button>
+          </div>`;
+        } else if (item.type === 'Image') {
+          itemsHtml += `<div class="space-y-2 pt-1">` + (item.parts || []).map(part => {
+            const fp = (fi.image_parts || {})[part.id] || { status: 'missing', photo_ids: [], files: [] };
+            const thumbs = (fp.photo_ids || []).map((pid, idx) => {
+              const rel = fp.files[idx] || VISIT.photo_map[pid];
+              const obs = (VISIT.photo_observations || {})[pid];
+              const bad = obs && obs.quality && !obs.quality.usable;
+              return `<div onclick="inspectPhoto('${esc(pid)}')" class="relative cursor-pointer group border ${bad ? 'border-red-400' : 'border-[#D5DEE6]'} rounded overflow-hidden w-20 h-16 bg-slate-100">
+                <img src="/media/${esc(rel)}" class="w-full h-full object-cover" />
+                ${bad ? '<span class="absolute bottom-0 inset-x-0 bg-red-600 text-white text-[9px] text-center font-bold">Retake</span>' : ''}
+              </div>`;
+            }).join('');
+
+            const triagePill = fp.status !== 'filled'
+              ? (fp.promised_in_transcript
+                  ? `<div class="text-[11px] bg-amber-50 border border-amber-200 text-amber-900 rounded px-2 py-1">${esc(fp.note)}</div>`
+                  : `<div class="text-[11px] text-[#4A6070]">${esc(fp.note || 'No photo assigned yet.')}</div>`)
+              : '';
+
+            return `<div class="border border-dashed border-[#CBD5E1] rounded p-2.5 bg-[#F8FAFC] space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-[#0F2230]">${esc(part.title)} ${part.required ? '<span class="text-red-600">*</span>' : ''}</span>
+                <label class="text-[11px] bg-white border border-[#D5DEE6] hover:bg-slate-100 px-2 py-0.5 rounded cursor-pointer font-medium">
+                  + Upload photo
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadSitePhoto(this, '${esc(item.id)}', '${esc(part.id)}')" />
+                </label>
+              </div>
+              ${thumbs ? `<div class="flex flex-wrap gap-2">${thumbs}</div>` : ''}
+              ${triagePill}
+            </div>`;
+          }).join('') + `</div>`;
+        } else if (item.type === 'Signature') {
+          itemsHtml += `<div class="text-xs text-[#4A6070] italic">Signed by ${esc(item.signingPersonType || 'User')} on tablet after review.</div>`;
+        }
+
+        if (fi.note && item.type !== 'Image' && fi.status !== 'conflict') {
+          itemsHtml += `<p class="text-xs text-[#4A6070]">${esc(fi.note)}</p>`;
+        }
+        itemsHtml += renderEvidenceChips(fi.evidence);
+        itemsHtml += `</div>`;
+      }
+
+      if (itemsHtml) {
+        segsHtml += `<div class="space-y-2.5">
+          <div class="flex items-center gap-2 pt-1">
+            <span class="w-2.5 h-2.5 rounded-sm" style="background:${esc(seg.backgroundColor || block.backgroundColor)}"></span>
+            <h3 class="text-xs font-bold text-[#4A6070]">${esc(seg.name)}</h3>
+          </div>
+          ${itemsHtml}
+        </div>`;
+      }
+    }
+
+    if (segsHtml) {
+      html += `<div class="panel overflow-hidden" style="border-left: 4px solid ${esc(block.backgroundColor || '#0F2230')}">
+        <div class="px-4 py-2.5 border-b border-[#E6ECF1] bg-[#FAFBFD] flex items-center justify-between">
+          <h2 class="text-sm font-bold text-[#0F2230]">${esc(block.name)}</h2>
+        </div>
+        <div class="p-4 space-y-5">${segsHtml}</div>
+      </div>`;
+    }
+  }
+
+  container.innerHTML = html || `<div class="panel p-6 text-xs text-[#4A6070]">No items match the current filter.</div>`;
+}
+
+function renderFlags() {
+  const box = document.getElementById('flagsList');
+  const flags = VISIT?.flags || [];
+  if (!flags.length) {
+    box.innerHTML = `<div class="text-xs text-[#4A6070] border border-[#E2E8F0] rounded p-3 bg-[#F8FAFC]">No installation hazards or photo retakes flagged yet.</div>`;
+    return;
+  }
+  const styles = {
+    high: 'border-red-300 bg-red-50/60 text-red-950',
+    medium: 'border-amber-300 bg-amber-50/60 text-amber-950',
+    low: 'border-slate-300 bg-slate-50 text-slate-800'
+  };
+  box.innerHTML = flags.map(f => `
+    <div class="border rounded p-3 space-y-1.5 ${styles[f.level] || styles.low}">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold capitalize px-1.5 py-0.5 rounded bg-white/80 border border-current/20">${esc(f.level)} priority</span>
+        <span class="text-[11px] mono opacity-75">${esc(f.rule_id)}</span>
+      </div>
+      <p class="text-xs font-medium leading-relaxed">${esc(f.text)}</p>
+      ${f.citation_url ? `<a href="${esc(f.citation_url)}" target="_blank" rel="noopener" class="inline-block text-[11px] underline font-semibold text-[#1D4ED8]">Reference: ${esc(f.citation_title || f.citation_url)}</a>` : ''}
+      ${renderEvidenceChips(f.evidence)}
+    </div>
+  `).join('');
+}
+
+function renderTranscript() {
+  const feed = document.getElementById('transcriptFeed');
+  const segs = VISIT?.transcript?.segments || [];
+  if (!segs.length) {
+    feed.innerHTML = `<div class="text-xs text-[#4A6070] p-2">No transcript segments loaded.</div>`;
+    return;
+  }
+  feed.innerHTML = segs.map((s, idx) => {
+    const badge = s.source_type === 'voice_note'
+      ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-semibold text-[10px]">Voice note</span>'
+      : (s.source_type === 'email' ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold text-[10px]">Email</span>' : '');
+    return `<div id="seg-${idx}" class="p-2 rounded border border-transparent hover:border-[#D5DEE6] hover:bg-slate-50 transition-colors">
+      <div class="flex items-center gap-2 text-[11px] text-[#4A6070]">
+        <span class="mono font-medium">${fmtTime(s.timeSeconds)}</span>
+        <span class="font-semibold text-[#0F2230]">${esc(s.speaker)}</span>
+        ${badge}
+      </div>
+      <p class="text-xs text-[#0F2230] mt-0.5 leading-relaxed">${esc(s.text)}</p>
+    </div>`;
+  }).join('');
+}
+
+function jumpToSegment(idx) {
+  setRightTab('transcript');
+  const el = document.getElementById(`seg-${idx}`);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('seg-flash');
+    void el.offsetWidth;
+    el.classList.add('seg-flash');
+  }
+}
+
+function renderPhotos() {
+  const grid = document.getElementById('photoGrid');
+  const pmap = VISIT?.photo_map || {};
+  const entries = Object.entries(pmap);
+  if (!entries.length) {
+    grid.innerHTML = `<div class="col-span-2 text-xs text-[#4A6070]">No photos in this visit yet.</div>`;
+    return;
+  }
+  grid.innerHTML = entries.map(([pid, rel]) => {
+    const obs = (VISIT.photo_observations || {})[pid];
+    const q = obs?.quality || {};
+    const tags = [];
+    if (q.reflection) tags.push('Glare');
+    if (q.too_dark) tags.push('Dark');
+    if (q.blurry) tags.push('Blurry');
+    if (q.obstructed) tags.push('Obstructed');
+    return `<div onclick="inspectPhoto('${esc(pid)}')" class="border border-[#D5DEE6] rounded overflow-hidden bg-white cursor-pointer hover:border-[#0F2230]">
+      <img src="/media/${esc(rel)}" class="w-full h-28 object-cover bg-slate-100" />
+      <div class="p-2 flex items-center justify-between gap-1">
+        <span class="text-[11px] mono font-medium">${esc(pid)}</span>
+        ${tags.length ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-semibold">${tags.join(', ')}</span>` : '<span class="text-[10px] text-emerald-700 font-medium">Clear</span>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function inspectPhoto(pid) {
+  setRightTab('photos');
+  const rel = (VISIT?.photo_map || {})[pid];
+  if (!rel) return;
+  const obs = (VISIT?.photo_observations || {})[pid];
+  const box = document.getElementById('activePhotoInspector');
+  box.classList.remove('hidden');
+  const facts = (obs?.observations || []).map(o => `<li><span class="font-semibold">${esc(o.value)}</span> ${o.region_note ? '(' + esc(o.region_note) + ')' : ''}</li>`).join('');
+  const cues = [...(obs?.hazard_cues || []), ...(obs?.unlisted_hazard ? [obs.unlisted_hazard] : [])];
+  box.innerHTML = `
+    <div class="flex justify-between items-center">
+      <span class="text-xs font-bold mono">${esc(pid)} ${obs?.category ? '— ' + esc(obs.category) : ''}</span>
+      <button onclick="document.getElementById('activePhotoInspector').classList.add('hidden')" class="text-xs text-[#4A6070]">Close</button>
+    </div>
+    <img src="/media/${esc(rel)}" class="w-full max-h-72 object-contain rounded border border-[#D5DEE6] bg-black" />
+    ${obs?.summary ? `<p class="text-xs text-[#0F2230]">${esc(obs.summary)}</p>` : ''}
+    ${facts ? `<ul class="text-xs list-disc pl-4 space-y-0.5 text-[#0F2230]">${facts}</ul>` : ''}
+    ${cues.length ? `<div class="text-[11px] text-red-800 bg-red-50 border border-red-200 rounded p-2">Hazards: ${esc(cues.join('; '))}</div>` : ''}
+  `;
+}
+
+async function patchItem(itemId, value) {
+  const r = await fetch(`/api/visits/${VISIT.visit_id}/items/${itemId}`, {
+    method: 'PATCH',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ value })
+  });
+  const data = await r.json();
+  VISIT = data.visit;
+  renderAll();
+}
+
+async function toggleCheckbox(itemId, optionText) {
+  const cur = Array.isArray(VISIT.items[itemId]?.value) ? [...VISIT.items[itemId].value] : [];
+  const idx = cur.indexOf(optionText);
+  if (idx >= 0) cur.splice(idx, 1); else cur.push(optionText);
+  await patchItem(itemId, cur);
+}
+
+async function saveFreetext(itemId) {
+  const val = document.getElementById(`ft-${itemId}`).value;
+  await patchItem(itemId, val);
+  showToast('Field saved.');
+}
+
+async function resolveConflict(itemId, side) {
+  const r = await fetch(`/api/visits/${VISIT.visit_id}/items/${itemId}/resolve`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ side })
+  });
+  const data = await r.json();
+  VISIT = data.visit;
+  renderAll();
+  showToast(`Conflict resolved (${side}).`);
+}
+
+async function uploadSitePhoto(input, itemId, partId) {
+  if (!input.files.length || !VISIT) return;
+  showToast('Analyzing new photo...');
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  if (itemId) fd.append('item_id', itemId);
+  if (partId) fd.append('part_id', partId);
+  const r = await fetch(`/api/visits/${VISIT.visit_id}/photos`, { method: 'POST', body: fd });
+  const data = await r.json();
+  VISIT = data.visit;
+  renderAll();
+  showToast('Photo analyzed & checklist updated.');
+}
+
+async function submitEmailSource() {
+  const inp = document.getElementById('emailInput');
+  if (!inp.value.trim() || !VISIT) return;
+  showToast('Extracting facts from new message...');
+  const r = await fetch(`/api/visits/${VISIT.visit_id}/email`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ text: inp.value, source_type: 'email' })
+  });
+  const data = await r.json();
+  inp.value = '';
+  VISIT = data.visit;
+  renderAll();
+  showToast('Checklist updated from homeowner message.');
+}
+
+async function uploadWavNote(input) {
+  if (!input.files.length || !VISIT) return;
+  await sendWavBlob(input.files[0], input.files[0].name);
+}
+
+function encodeWavFromFloat32(chunks, sampleRate) {
+  let length = chunks.reduce((acc, c) => acc + c.length, 0);
+  const buffer = new ArrayBuffer(44 + length * 2);
+  const view = new DataView(buffer);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + length * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, length * 2, true);
+  let offset = 44;
+  for (const chunk of chunks) {
+    for (let i = 0; i < chunk.length; i++, offset += 2) {
+      let s = Math.max(-1, Math.min(1, chunk[i]));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+  }
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+async function toggleMicRecording() {
+  const btn = document.getElementById('btnRec');
+  if (!isRecording) {
+    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+    const src = audioCtx.createMediaStreamSource(mediaStream);
+    scriptProc = audioCtx.createScriptProcessor(4096, 1, 1);
+    pcmChunks = [];
+    scriptProc.onaudioprocess = (e) => pcmChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    src.connect(scriptProc);
+    scriptProc.connect(audioCtx.destination);
+    isRecording = true;
+    btn.textContent = 'Stop & transcribe';
+    btn.className = 'text-xs bg-red-600 text-white font-semibold px-2.5 py-1 rounded';
+  } else {
+    isRecording = false;
+    scriptProc.disconnect();
+    mediaStream.getTracks().forEach(t => t.stop());
+    const wavBlob = encodeWavFromFloat32(pcmChunks, audioCtx.sampleRate);
+    await audioCtx.close();
+    btn.textContent = 'Record voice note';
+    btn.className = 'text-xs bg-white border border-[#D5DEE6] hover:bg-slate-100 font-semibold px-2.5 py-1 rounded text-[#0F2230]';
+    await sendWavBlob(wavBlob, 'voice_note.wav');
+  }
+}
+
+async function sendWavBlob(blob, filename) {
+  showToast('Transcribing voice note with Gradium STT...');
+  const fd = new FormData();
+  fd.append('file', blob, filename);
+  const r = await fetch(`/api/visits/${VISIT.visit_id}/voice-note`, { method: 'POST', body: fd });
+  if (!r.ok) {
+    const err = await r.json();
+    showToast('Voice note error: ' + (err.detail || r.statusText));
+    return;
+  }
+  const data = await r.json();
+  VISIT = data.visit;
+  renderAll();
+  showToast(`Transcribed: "${data.transcribed_text.slice(0, 60)}"`);
+}
+
+function open2faModal() {
+  if (!VISIT) return;
+  document.getElementById('otpPhone').value = VISIT.homeowner_phone || '4915162495729';
+  document.getElementById('otpStatus').textContent = '';
+  document.getElementById('modal2fa').classList.replace('hidden', 'flex');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.replace('flex', 'hidden');
+}
+
+async function send2faCode(dryRun) {
+  const phone = document.getElementById('otpPhone').value;
+  const r = await fetch(`/api/visits/${VISIT.visit_id}/2fa/send`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ phone, dry_run: dryRun })
+  });
+  const data = await r.json();
+  document.getElementById('otpStatus').textContent = data.delivery.sent
+    ? `SMS sent via Vonage to +${data.delivery.to} (UUID: ${data.delivery.message_uuid})`
+    : `Code generated (${data.delivery.mode}): ${data.demo_code}`;
+}
+
+async function verify2faCode() {
+  const code = document.getElementById('otpCodeInput').value;
+  const r = await fetch(`/api/visits/${VISIT.visit_id}/2fa/verify`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ code })
+  });
+  if (!r.ok) { document.getElementById('otpStatus').textContent = 'Invalid verification code.'; return; }
+  const data = await r.json();
+  VISIT = data.visit;
+  closeModal('modal2fa');
+  renderMetricsAndHeader();
+  showToast('Consultant arrival verified.');
+}
+
+async function openSmsModal() {
+  if (!VISIT) return;
+  const r = await fetch(`/api/visits/${VISIT.visit_id}/sms-draft`);
+  const data = await r.json();
+  document.getElementById('smsPhone').value = data.phone || '4915162495729';
+  document.getElementById('smsText').value = data.draft;
+  document.getElementById('smsDeliveryInfo').textContent = '';
+  document.getElementById('modalSms').classList.replace('hidden', 'flex');
+}
+
+function copySmsDraft() {
+  navigator.clipboard.writeText(document.getElementById('smsText').value);
+  showToast('Copied homeowner request to clipboard.');
+}
+
+async function sendMissingSms(dryRun) {
+  const phone = document.getElementById('smsPhone').value;
+  const text = document.getElementById('smsText').value;
+  const r = await fetch(`/api/visits/${VISIT.visit_id}/ask-homeowner`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ phone, text, dry_run: dryRun })
+  });
+  const data = await r.json();
+  document.getElementById('smsDeliveryInfo').textContent = data.delivery.sent
+    ? `Delivered via Vonage to +${data.delivery.to} (${data.delivery.message_uuid})`
+    : `Fallback (${data.delivery.mode}): ${data.delivery.error || 'copied / ready'}`;
+}
+
+async function exportChecklist() {
+  if (!VISIT) return;
+  if (!VISIT.export_gate?.ready) {
+    setMainView('checklist', 'attention');
+    const firstId = VISIT.export_gate.blocking_items[0];
+    if (firstId) document.getElementById(`item-${firstId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showToast(`Resolve ${VISIT.export_gate.blocking_items.length} blocking item(s) before planner handoff.`);
+    return;
+  }
+  window.open(`/api/visits/${VISIT.visit_id}/export`, '_blank');
+}
+
+function renderBenchmark() {
+  const el = document.getElementById('benchmarkContent');
+  const b = BOOT.benchmark;
+  if (!b) {
+    el.innerHTML = `<p class="text-sm text-[#4A6070]">No benchmark run saved yet. Run <code class="mono bg-slate-100 px-1.5 py-0.5 rounded">.venv/bin/python scripts/evaluate.py --split dev</code> to populate <code class="mono">data/results.json</code>.</p>`;
+    return;
+  }
+  const splits = Object.entries(b.splits || {}).map(([sp, m]) => `
+    <div class="border border-[#D5DEE6] rounded p-4 bg-[#F8FAFC] space-y-2">
+      <h3 class="text-sm font-bold capitalize">${esc(sp)} split (${m.visit_count} visits)</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+        <div><span class="text-[#4A6070] block">Field accuracy</span><span class="text-lg font-bold mono">${Math.round(m.field_accuracy * 100)}%</span></div>
+        <div><span class="text-[#4A6070] block">Image slot F1</span><span class="text-lg font-bold mono">${Math.round(m.image_slot_f1 * 100)}%</span></div>
+        <div><span class="text-[#4A6070] block">Conflict recall</span><span class="text-lg font-bold mono">${Math.round(m.conflict_recall * 100)}%</span></div>
+        <div><span class="text-[#4A6070] block">Hazard recall</span><span class="text-lg font-bold mono">${Math.round(m.hazard_recall * 100)}%</span></div>
+        <div><span class="text-[#4A6070] block">Missing abstention</span><span class="text-lg font-bold mono">${Math.round(m.abstention_rate * 100)}%</span></div>
+      </div>
+    </div>
+  `).join('');
+
+  const rows = (b.visits || []).map(v => `
+    <tr class="border-t border-[#E2E8F0] text-xs">
+      <td class="py-2 pr-3 font-semibold mono">${esc(v.visit_id)}</td>
+      <td class="py-2 pr-3 capitalize">${esc(v.split)}</td>
+      <td class="py-2 pr-3 mono">${Math.round(v.field_accuracy * 100)}%</td>
+      <td class="py-2 pr-3 mono">${Math.round(v.image_slot_f1 * 100)}%</td>
+      <td class="py-2 pr-3 mono">${Math.round(v.conflict_recall * 100)}%</td>
+      <td class="py-2 pr-3 mono">${Math.round(v.hazard_recall * 100)}% (${v.false_flags} false)</td>
+      <td class="py-2 text-[#4A6070]">${esc(v.notes || '')}</td>
+    </tr>
+  `).join('');
+
+  el.innerHTML = `
+    <div class="space-y-4">
+      <div>
+        <h2 class="text-base font-bold">Blueprint Ground-Truth Evaluation</h2>
+        <p class="text-xs text-[#4A6070]">Evaluated against deterministic blueprints (never LLM self-judged), including unseen holdout checklists and out-of-distribution building blockers.</p>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${splits}</div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="text-[11px] text-[#4A6070] border-b border-[#D5DEE6]">
+              <th class="py-2 pr-3">Visit</th><th class="py-2 pr-3">Split</th><th class="py-2 pr-3">Fields</th><th class="py-2 pr-3">Photo F1</th><th class="py-2 pr-3">Conflicts</th><th class="py-2 pr-3">Hazards</th><th class="py-2">Notes / Edge cases</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+initApp();
+</script>
+</body>
+</html>

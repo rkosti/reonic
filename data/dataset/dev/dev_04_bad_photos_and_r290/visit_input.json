@@ -1,0 +1,59 @@
+{
+  "visit_id": "dev_04_bad_photos_and_r290",
+  "title": "Dev 04 — Flash Glare & Finger-Blocked Photos + R290 Window Zone",
+  "checklist_id": "checklist.example.en",
+  "homeowner_phone": "4915162495729",
+  "arrival_verified": true,
+  "otp_code": null,
+  "photo_map": {
+    "photo_01": "Images/Gemini_Generated_Image_fyapcnfyapcnfyap.jpeg",
+    "photo_02": "Images/Gemini_Generated_Image_dojgfxdojgfxdojg.jpeg",
+    "photo_03": "Images/Gemini_Generated_Image_pg4729pg4729pg47.jpeg",
+    "photo_04": "Images/Gemini_Generated_Image_z587n9z587n9z587.jpeg"
+  },
+  "transcript": {
+    "meetingName": "Site visit - Ms. Lindner",
+    "segments": [
+      {
+        "timeSeconds": 10.0,
+        "speaker": "Speaker 1",
+        "text": "So Ms. Lindner, you own and live here, not listed, no competing offer, and want as much PV as possible in 2 to 3 months with smart energy management?",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 20.0,
+        "speaker": "Speaker 2",
+        "text": "Yes to all of that. No solar thermal on the roof.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 45.0,
+        "speaker": "Speaker 1",
+        "text": "I snapped a quick photo of the meter in the cellar — didn't write down the meter number though — and photographed the closed grey connection box.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 70.0,
+        "speaker": "Speaker 1",
+        "text": "Outside along the side path right over the cellar windows, the neighbour's house is roughly 15 metres away.",
+        "source_type": "transcript"
+      }
+    ]
+  },
+  "photo_observations": {},
+  "stage2": {
+    "claims": [],
+    "photo_promises": [],
+    "transcript_hazards": [],
+    "unlisted_transcript_hazard": null
+  },
+  "human_overrides": {},
+  "items": {},
+  "visible_item_ids": [],
+  "flags": [],
+  "export_gate": {
+    "ready": false,
+    "blocking_items": [],
+    "pending_signatures": []
+  }
+}

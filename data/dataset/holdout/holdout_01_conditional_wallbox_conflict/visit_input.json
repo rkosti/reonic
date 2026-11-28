@@ -1,0 +1,47 @@
+{
+  "visit_id": "holdout_01_conditional_wallbox_conflict",
+  "title": "Holdout 01 — Conditional Wallbox Checklist + Screw-Fuse Conflict",
+  "checklist_id": "pv_express_conditional.en",
+  "homeowner_phone": "4915162495729",
+  "arrival_verified": true,
+  "otp_code": null,
+  "photo_map": {
+    "photo_01": "Images/Gemini_Generated_Image_6rqpx36rqpx36rqp.jpeg",
+    "photo_02": "Images/Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
+    "photo_03": "Images/Gemini_Generated_Image_hsizg1hsizg1hsiz.jpeg",
+    "photo_04": "Images/Gemini_Generated_Image_z587n9z587n9z587.jpeg"
+  },
+  "transcript": {
+    "meetingName": "Holdout 01 - Express PV + Wallbox",
+    "segments": [
+      {
+        "timeSeconds": 6.0,
+        "speaker": "Speaker 2",
+        "text": "We want both the battery storage and an EV wallbox in the garage, carried out as soon as possible.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 18.0,
+        "speaker": "Speaker 2",
+        "text": "Cable route from the basement meter cabinet to the garage is 14 metres. And the meter cabinet is totally modern, no replacement needed.",
+        "source_type": "transcript"
+      }
+    ]
+  },
+  "photo_observations": {},
+  "stage2": {
+    "claims": [],
+    "photo_promises": [],
+    "transcript_hazards": [],
+    "unlisted_transcript_hazard": null
+  },
+  "human_overrides": {},
+  "items": {},
+  "visible_item_ids": [],
+  "flags": [],
+  "export_gate": {
+    "ready": false,
+    "blocking_items": [],
+    "pending_signatures": []
+  }
+}

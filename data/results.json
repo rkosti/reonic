@@ -1,0 +1,163 @@
+{
+  "splits": {
+    "dev": {
+      "visit_count": 5,
+      "field_accuracy": 0.983,
+      "image_slot_f1": 0.933,
+      "conflict_recall": 1.0,
+      "hazard_recall": 1.0,
+      "abstention_rate": 1.0,
+      "total_false_flags": 0
+    },
+    "holdout": {
+      "visit_count": 3,
+      "field_accuracy": 1.0,
+      "image_slot_f1": 1.0,
+      "conflict_recall": 1.0,
+      "hazard_recall": 1.0,
+      "abstention_rate": 1.0,
+      "total_false_flags": 2
+    }
+  },
+  "visits": [
+    {
+      "visit_id": "dev_01_clean_baseline",
+      "split": "dev",
+      "field_accuracy": 1.0,
+      "image_slot_f1": 1.0,
+      "conflict_recall": 1.0,
+      "hazard_recall": 1.0,
+      "false_flags": 0,
+      "abstention_rate": 1.0,
+      "evidence_rate": 1.0,
+      "flags_raised": [
+        "roof_obstacles_shading"
+      ],
+      "notes": "Clean modern baseline: conditional Wallbox block hidden, zero conflicts, zero hazard flags."
+    },
+    {
+      "visit_id": "dev_02_becker_full_visit",
+      "split": "dev",
+      "field_accuracy": 1.0,
+      "image_slot_f1": 1.0,
+      "conflict_recall": 1.0,
+      "hazard_recall": 1.0,
+      "false_flags": 0,
+      "abstention_rate": 1.0,
+      "evidence_rate": 1.0,
+      "flags_raised": [
+        "meter_cabinet_replacement",
+        "r290_safety_zone",
+        "tight_indoor_access",
+        "roof_obstacles_shading"
+      ],
+      "notes": "Real 30-min Reonic transcript: timeline self-corrects from ASAP to 4-6 months; 2 active meters need merging; screw-fuse wooden cabinet needs replacement; boiler nameplate promised in speech @ 09:11 but missing from uploads."
+    },
+    {
+      "visit_id": "dev_03_asbestos_and_conflicts",
+      "split": "dev",
+      "field_accuracy": 1.0,
+      "image_slot_f1": 0.667,
+      "conflict_recall": 1.0,
+      "hazard_recall": 1.0,
+      "false_flags": 0,
+      "abstention_rate": 1.0,
+      "evidence_rate": 1.0,
+      "flags_raised": [
+        "possible_asbestos",
+        "meter_cabinet_replacement",
+        "scaffolding_blocked",
+        "roof_obstacles_shading"
+      ],
+      "notes": "Corrugated fibre-cement asbestos roof + 3 direct photo-vs-homeowner conflicts (300L tank vs instantaneous claim, conservatory slope blocking scaffolding, Diazed screw fuses vs 'no replacement needed') + missing HAK photo."
+    },
+    {
+      "visit_id": "dev_04_bad_photos_and_r290",
+      "split": "dev",
+      "field_accuracy": 1.0,
+      "image_slot_f1": 1.0,
+      "conflict_recall": 1.0,
+      "hazard_recall": 1.0,
+      "false_flags": 0,
+      "abstention_rate": 1.0,
+      "evidence_rate": 1.0,
+      "flags_raised": [
+        "r290_safety_zone",
+        "main_fuse_unknown",
+        "retake_photo",
+        "roof_obstacles_shading"
+      ],
+      "notes": "Flash glare obscures eBZ meter number (must abstain on meter number!), fingers obscure roof photo, closed HAK cover, and R290 outdoor walkway sits directly over basement windows."
+    },
+    {
+      "visit_id": "dev_05_oil_solar_thermal_and_email",
+      "split": "dev",
+      "field_accuracy": 0.917,
+      "image_slot_f1": 1.0,
+      "conflict_recall": 1.0,
+      "hazard_recall": 1.0,
+      "false_flags": 0,
+      "abstention_rate": 1.0,
+      "evidence_rate": 1.0,
+      "flags_raised": [
+        "tight_indoor_access",
+        "neighbour_noise_distance",
+        "oil_tank_decommissioning",
+        "roof_obstacles_shading",
+        "existing_energy_systems"
+      ],
+      "notes": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b: got='Frankfurt pan tile' vs exp='Pantile'"
+    },
+    {
+      "visit_id": "holdout_01_conditional_wallbox_conflict",
+      "split": "holdout",
+      "field_accuracy": 1.0,
+      "image_slot_f1": 1.0,
+      "conflict_recall": 1.0,
+      "hazard_recall": 1.0,
+      "false_flags": 0,
+      "abstention_rate": 1.0,
+      "evidence_rate": 1.0,
+      "flags_raised": [
+        "meter_cabinet_replacement",
+        "main_fuse_unknown",
+        "roof_obstacles_shading"
+      ],
+      "notes": "Tests second checklist template + active ConditionalAction block (EV Wallbox) + missing Wallbox mounting photo + conflict on wooden Diazed cabinet."
+    },
+    {
+      "visit_id": "holdout_02_ood_denkmalschutz_slate",
+      "split": "holdout",
+      "field_accuracy": 1.0,
+      "image_slot_f1": 1.0,
+      "conflict_recall": 1.0,
+      "hazard_recall": 1.0,
+      "false_flags": 1,
+      "abstention_rate": 1.0,
+      "evidence_rate": 1.0,
+      "flags_raised": [
+        "unlisted_blocker",
+        "neighbour_noise_distance",
+        "roof_obstacles_shading"
+      ],
+      "notes": "Unseen OOD #1: Homeowner denies heritage protection and claims Frankfurt pan tiles, while facade/roof photo reveals official DENKMALSCHUTZ monument plaque + natural slate roof."
+    },
+    {
+      "visit_id": "holdout_03_ood_fernwaerme_rowhouse",
+      "split": "holdout",
+      "field_accuracy": 1.0,
+      "image_slot_f1": 1.0,
+      "conflict_recall": 1.0,
+      "hazard_recall": 1.0,
+      "false_flags": 1,
+      "abstention_rate": 1.0,
+      "evidence_rate": 1.0,
+      "flags_raised": [
+        "r290_safety_zone",
+        "unlisted_blocker",
+        "neighbour_noise_distance"
+      ],
+      "notes": "Unseen OOD #2: Homeowner calls basement unit an old gas boiler and claims 10-20m neighbour distance; photos reveal a municipal Fernw\u00e4rme district-heating transfer station (possible mandatory utility contract) and <2m distance to neighbour's window."
+    }
+  ]
+}

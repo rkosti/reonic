@@ -1,0 +1,37 @@
+[project]
+name = "reonic-copilot"
+version = "0.1.0"
+description = "AI Site Visit Copilot for Reonic solar, battery, and heat pump checklists"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "python-multipart>=0.0.12",
+    "pydantic>=2.10.0",
+    "python-dotenv>=1.0.1",
+    "httpx>=0.28.0",
+    "pillow>=11.0.0",
+    "google-genai>=3.2.0",
+    "gradium>=0.1.0",
+    "websockets>=14.0",
+    "vonage>=4.0.0",
+    "vonage-messages>=1.0.0",
+    "opentelemetry-sdk>=1.29.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.29.0",
+    "opentelemetry-instrumentation-fastapi>=0.50b0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[tool.uv]
+managed = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

@@ -1,0 +1,46 @@
+{
+  "visit_id": "holdout_03_ood_fernwaerme_rowhouse",
+  "title": "Holdout 03 (OOD) — District Heating Substation & <2m Rowhouse Patio",
+  "checklist_id": "checklist.example.en",
+  "homeowner_phone": "4915162495729",
+  "arrival_verified": true,
+  "otp_code": null,
+  "photo_map": {
+    "photo_01": "data/generated_images/edge_06_ood_fernwaerme_station.jpg",
+    "photo_02": "data/generated_images/edge_07_ood_rowhouse_under_2m.jpg",
+    "photo_03": "Images/Gemini_Generated_Image_dick59dick59dick.jpeg"
+  },
+  "transcript": {
+    "meetingName": "Holdout 03 - Rowhouse Heat Pump",
+    "segments": [
+      {
+        "timeSeconds": 10.0,
+        "speaker": "Speaker 2",
+        "text": "We own this house as our primary residence, not listed, no competing offer, no solar thermal, and want to install in 2 to 3 months with smart energy management and < 5 kWp PV.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 28.0,
+        "speaker": "Speaker 2",
+        "text": "In the cellar we just have an old gas boiler to swap out, and out on the back patio the neighbour's house is 10 to 20 metres away.",
+        "source_type": "transcript"
+      }
+    ]
+  },
+  "photo_observations": {},
+  "stage2": {
+    "claims": [],
+    "photo_promises": [],
+    "transcript_hazards": [],
+    "unlisted_transcript_hazard": null
+  },
+  "human_overrides": {},
+  "items": {},
+  "visible_item_ids": [],
+  "flags": [],
+  "export_gate": {
+    "ready": false,
+    "blocking_items": [],
+    "pending_signatures": []
+  }
+}

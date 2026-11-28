@@ -1,0 +1,194 @@
+{
+  "name": "Solar + Optional Battery & Wallbox Express Check",
+  "type": "h360Offer",
+  "blocks": [
+    {
+      "name": "Scope & Roof",
+      "textColor": "#ffffff",
+      "backgroundColor": "#92d050",
+      "segments": [
+        {
+          "name": "PV: Scope & Roof Check",
+          "textColor": "#ffffff",
+          "backgroundColor": "#92d050",
+          "items": [
+            {
+              "id": "exp-title-1",
+              "type": "Title",
+              "title": "Express PV & Add-on Scope"
+            },
+            {
+              "id": "exp-addons",
+              "type": "Checkbox",
+              "title": "Requested add-ons",
+              "description": "Select optional components to include in the offer",
+              "parts": [
+                { "id": "part-battery", "text": "Battery storage", "required": false },
+                { "id": "part-wallbox", "text": "EV Wallbox", "required": false }
+              ]
+            },
+            {
+              "id": "exp-timeline",
+              "type": "Radio",
+              "title": "When should the project be carried out?",
+              "description": "",
+              "required": true,
+              "isDropdown": false,
+              "parts": [
+                { "id": "tl-asap", "text": "As soon as possible" },
+                { "id": "tl-2-3m", "text": "In 2-3 months" },
+                { "id": "tl-later", "text": "In 6-12 months" }
+              ]
+            },
+            {
+              "id": "exp-tile-type",
+              "type": "Radio",
+              "title": "Tile type",
+              "description": "",
+              "required": true,
+              "isDropdown": false,
+              "parts": [
+                { "id": "tile-frankfurt", "text": "Frankfurt pan tile" },
+                { "id": "tile-beaver", "text": "Beaver tail" },
+                { "id": "tile-pantile", "text": "Pantile" },
+                { "id": "tile-other", "text": "Other" }
+              ]
+            },
+            {
+              "id": "exp-roof-img",
+              "type": "Image",
+              "title": "Roof & Scaffolding Photos",
+              "description": "Upload roof surface and scaffolding photos",
+              "parts": [
+                {
+                  "id": "slot-roof",
+                  "title": "Roof surfaces to cover",
+                  "description": "",
+                  "required": true,
+                  "maxAttachments": 10,
+                  "allowedAttachmentType": "Image"
+                },
+                {
+                  "id": "slot-scaffold",
+                  "title": "Scaffolding area",
+                  "description": "",
+                  "required": true,
+                  "maxAttachments": 5,
+                  "allowedAttachmentType": "Image"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wallbox Electrical Check",
+      "textColor": "#ffffff",
+      "backgroundColor": "#425889",
+      "conditionalAction": {
+        "action": "show",
+        "condition": {
+          "type": "partFilled",
+          "filled": true,
+          "itemId": "exp-addons",
+          "partId": "part-wallbox"
+        }
+      },
+      "segments": [
+        {
+          "name": "EV Charger Routing",
+          "textColor": "#ffffff",
+          "backgroundColor": "#425889",
+          "items": [
+            {
+              "id": "exp-wb-photo",
+              "type": "Image",
+              "title": "Garage / parking spot photo",
+              "description": "",
+              "parts": [
+                {
+                  "id": "slot-wb-spot",
+                  "title": "Wallbox mounting wall",
+                  "description": "",
+                  "required": true,
+                  "maxAttachments": 5,
+                  "allowedAttachmentType": "Image"
+                }
+              ]
+            },
+            {
+              "id": "exp-wb-notes",
+              "type": "Freetext",
+              "title": "Cable route distance from meter cabinet to garage",
+              "description": "",
+              "required": true,
+              "rows": 2,
+              "isSingleLine": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Electrical & Sign-Off",
+      "textColor": "#ffffff",
+      "backgroundColor": "#7b2465",
+      "segments": [
+        {
+          "name": "Meter Cabinet",
+          "textColor": "#ffffff",
+          "backgroundColor": "#7b2465",
+          "items": [
+            {
+              "id": "exp-cab-photo",
+              "type": "Image",
+              "title": "Photos of the meter cabinet",
+              "description": "",
+              "parts": [
+                {
+                  "id": "slot-cab-open",
+                  "title": "Open meter cabinet",
+                  "description": "",
+                  "required": true,
+                  "maxAttachments": 5,
+                  "allowedAttachmentType": "Image"
+                },
+                {
+                  "id": "slot-hak",
+                  "title": "Service connection box",
+                  "description": "",
+                  "required": true,
+                  "maxAttachments": 5,
+                  "allowedAttachmentType": "Image"
+                }
+              ]
+            },
+            {
+              "id": "exp-cab-replace",
+              "type": "Radio",
+              "title": "Meter cabinet replacement",
+              "description": "Does the meter cabinet need replacing?",
+              "required": true,
+              "isDropdown": false,
+              "parts": [
+                { "id": "rep-yes", "text": "Yes" },
+                { "id": "rep-no", "text": "No" },
+                { "id": "rep-unsure", "text": "Not sure" }
+              ]
+            },
+            {
+              "id": "exp-sig",
+              "type": "Signature",
+              "title": "Consultant's signature",
+              "description": "I confirm the above is complete.",
+              "required": true,
+              "locksSegment": true,
+              "signingPersonType": "User"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

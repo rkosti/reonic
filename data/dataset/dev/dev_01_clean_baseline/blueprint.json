@@ -1,0 +1,28 @@
+{
+  "summary": "Clean modern baseline: conditional Wallbox block hidden, zero conflicts, zero hazard flags.",
+  "expected_items": {
+    "exp-addons": [
+      "Battery storage"
+    ],
+    "exp-timeline": "In 2-3 months",
+    "exp-tile-type": "Frankfurt pan tile",
+    "exp-cab-replace": "No"
+  },
+  "expected_missing": [],
+  "expected_conflicts": [],
+  "expected_hazard_rules": [],
+  "optional_hazard_rules": [
+    "roof_obstacles_shading"
+  ],
+  "expected_image_slots": {
+    "exp-roof-img:slot-roof": [
+      "Images/Gemini_Generated_Image_lvx4omlvx4omlvx4.jpeg"
+    ],
+    "exp-cab-photo:slot-cab-open": [
+      "Images/Gemini_Generated_Image_dick59dick59dick.jpeg"
+    ],
+    "exp-cab-photo:slot-hak": [
+      "data/generated_images/edge_03_service_connection_box_pv_sticker.jpg"
+    ]
+  }
+}

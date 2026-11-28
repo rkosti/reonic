@@ -1,0 +1,44 @@
+{
+  "summary": "Corrugated fibre-cement asbestos roof + 3 direct photo-vs-homeowner conflicts (300L tank vs instantaneous claim, conservatory slope blocking scaffolding, Diazed screw fuses vs 'no replacement needed') + missing HAK photo.",
+  "expected_items": {
+    "6c27d96c-a094-4a04-a792-66b929c22029": "7-10 kWp",
+    "b5e75f13-f2fc-4213-8877-e749616d3f8e": "Yes",
+    "9e6950c6-70b7-4121-acb7-f4a348826585": "As soon as possible",
+    "b9ff8b42-c19f-4c29-977e-0a5eaaf41984": "No",
+    "e38f2040-5ad2-462f-8bc6-6a44b1dc9762": "No",
+    "f2e029d6-2700-460b-b79b-1c1789c52e39": "Owner and primary residence",
+    "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13": "No",
+    "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b": "Other",
+    "9e18fc3f-02f8-4064-bc94-9179ee9393de": "Yes",
+    "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a": [
+      "Hot water storage tank"
+    ],
+    "1de0a7b5-efbc-484b-8b99-b7894753754a": "No",
+    "a2aa5384-bca5-49f5-8528-3055955fa440": "10-20 m"
+  },
+  "expected_missing": [
+    "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+    "409f7ad8-414c-4014-9461-a28450eae8d7"
+  ],
+  "expected_conflicts": [
+    "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13",
+    "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+    "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a"
+  ],
+  "expected_hazard_rules": [
+    "possible_asbestos",
+    "meter_cabinet_replacement",
+    "scaffolding_blocked"
+  ],
+  "optional_hazard_rules": [
+    "roof_obstacles_shading"
+  ],
+  "expected_image_slots": {
+    "9b1143a1-f60c-4c6a-8344-c20a9f6817ee:fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": [
+      "Images/Gemini_Generated_Image_1l7ird1l7ird1l7i.jpeg"
+    ],
+    "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0:02baa8c8-cfca-40e3-a872-f7e2c1b1221e": [
+      "data/generated_images/edge_02_boiler_nameplate_vaillant.jpg"
+    ]
+  }
+}

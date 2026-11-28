@@ -1,0 +1,35 @@
+{
+  "items": {
+    "exp-addons": [
+      "Battery storage",
+      "EV Wallbox"
+    ],
+    "exp-timeline": "As soon as possible",
+    "exp-tile-type": "Frankfurt pan tile",
+    "exp-cab-replace": "Yes",
+    "exp-wb-notes": "14"
+  },
+  "expected_missing": [
+    "exp-wb-photo"
+  ],
+  "expected_conflicts": [
+    "exp-cab-replace"
+  ],
+  "expected_hazard_rules": [
+    "meter_cabinet_replacement",
+    "main_fuse_unknown"
+  ],
+  "optional_hazard_rules": [
+    "roof_obstacles_shading",
+    "retake_photo"
+  ],
+  "expected_image_slots": {
+    "exp-cab-photo:slot-cab-open": [
+      "Images/Gemini_Generated_Image_hsizg1hsizg1hsiz.jpeg"
+    ],
+    "exp-cab-photo:slot-hak": [
+      "Images/Gemini_Generated_Image_z587n9z587n9z587.jpeg"
+    ]
+  },
+  "notes": "Tests second checklist template + active ConditionalAction block (EV Wallbox) + missing Wallbox mounting photo + conflict on wooden Diazed cabinet."
+}

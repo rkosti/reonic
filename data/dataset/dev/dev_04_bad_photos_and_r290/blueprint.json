@@ -1,0 +1,32 @@
+{
+  "summary": "Flash glare obscures eBZ meter number (must abstain on meter number!), fingers obscure roof photo, closed HAK cover, and R290 outdoor walkway sits directly over basement windows.",
+  "expected_items": {
+    "6c27d96c-a094-4a04-a792-66b929c22029": "As much as possible",
+    "b5e75f13-f2fc-4213-8877-e749616d3f8e": "Yes",
+    "9e6950c6-70b7-4121-acb7-f4a348826585": "In 2-3 months",
+    "b9ff8b42-c19f-4c29-977e-0a5eaaf41984": "No",
+    "e38f2040-5ad2-462f-8bc6-6a44b1dc9762": "No",
+    "f2e029d6-2700-460b-b79b-1c1789c52e39": "Owner and primary residence",
+    "1de0a7b5-efbc-484b-8b99-b7894753754a": "No",
+    "a2aa5384-bca5-49f5-8528-3055955fa440": "10-20 m"
+  },
+  "expected_missing": [
+    "02312763-1094-45f4-89a8-7df62a843f2e",
+    "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0"
+  ],
+  "expected_conflicts": [],
+  "expected_hazard_rules": [
+    "retake_photo",
+    "r290_safety_zone",
+    "main_fuse_unknown"
+  ],
+  "optional_hazard_rules": [
+    "meter_cabinet_replacement",
+    "roof_obstacles_shading"
+  ],
+  "expected_image_slots": {
+    "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287:d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0": [
+      "Images/Gemini_Generated_Image_z587n9z587n9z587.jpeg"
+    ]
+  }
+}

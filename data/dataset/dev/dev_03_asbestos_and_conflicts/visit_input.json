@@ -1,0 +1,85 @@
+{
+  "visit_id": "dev_03_asbestos_and_conflicts",
+  "title": "Dev 03 — Asbestos Roof + Hot-Water & Scaffolding Conflicts (Demo Showcase)",
+  "checklist_id": "checklist.example.en",
+  "homeowner_phone": "4915162495729",
+  "arrival_verified": true,
+  "otp_code": null,
+  "photo_map": {
+    "photo_01": "Images/Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg",
+    "photo_02": "Images/Gemini_Generated_Image_63anpk63anpk63an.jpeg",
+    "photo_03": "Images/Gemini_Generated_Image_1l7ird1l7ird1l7i.jpeg",
+    "photo_04": "data/generated_images/edge_01_hot_water_tank_300l.jpg",
+    "photo_05": "data/generated_images/edge_02_boiler_nameplate_vaillant.jpg",
+    "photo_06": "Images/Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg"
+  },
+  "transcript": {
+    "meetingName": "Site visit - Mr. Krämer (PV + Heat Pump)",
+    "segments": [
+      {
+        "timeSeconds": 8.0,
+        "speaker": "Speaker 1",
+        "text": "Thanks for having me, Mr. Krämer. You're looking for a 7 to 10 kWp PV system with smart energy management and a heat pump as soon as possible?",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 16.5,
+        "speaker": "Speaker 2",
+        "text": "Yes, 7 to 10 kWp, smart energy management, and install as soon as possible. We haven't got any competing offers.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 30.0,
+        "speaker": "Speaker 1",
+        "text": "Great. You own and live in the house, and it's not heritage listed?",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 35.2,
+        "speaker": "Speaker 2",
+        "text": "Yes, owner and primary residence, not listed.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 52.0,
+        "speaker": "Speaker 2",
+        "text": "Scaffolding is super easy, you can put standard scaffolding right around the garden side, plenty of flat space.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 75.0,
+        "speaker": "Speaker 2",
+        "text": "And for hot water, we don't have any storage tank at all — just a small instantaneous water heater.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 92.0,
+        "speaker": "Speaker 2",
+        "text": "Also our meter cabinet in the cellar was redone recently, so it definitely doesn't need replacing. No solar thermal on the roof either.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 115.0,
+        "speaker": "Speaker 1",
+        "text": "Outside, the neighbour's house is about 12 metres away across the fence.",
+        "source_type": "transcript"
+      }
+    ]
+  },
+  "photo_observations": {},
+  "stage2": {
+    "claims": [],
+    "photo_promises": [],
+    "transcript_hazards": [],
+    "unlisted_transcript_hazard": null
+  },
+  "human_overrides": {},
+  "items": {},
+  "visible_item_ids": [],
+  "flags": [],
+  "export_gate": {
+    "ready": false,
+    "blocking_items": [],
+    "pending_signatures": []
+  }
+}

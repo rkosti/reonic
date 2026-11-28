@@ -1,0 +1,46 @@
+{
+  "visit_id": "holdout_02_ood_denkmalschutz_slate",
+  "title": "Holdout 02 (OOD) — Undisclosed Heritage Monument Plaque & Slate Roof",
+  "checklist_id": "checklist.example.en",
+  "homeowner_phone": "4915162495729",
+  "arrival_verified": true,
+  "otp_code": null,
+  "photo_map": {
+    "photo_01": "data/generated_images/edge_05_ood_denkmalschutz_slate_roof.jpg",
+    "photo_02": "Images/Gemini_Generated_Image_dick59dick59dick.jpeg",
+    "photo_03": "data/generated_images/edge_03_service_connection_box_pv_sticker.jpg"
+  },
+  "transcript": {
+    "meetingName": "Holdout 02 - Historic Villa PV",
+    "segments": [
+      {
+        "timeSeconds": 9.0,
+        "speaker": "Speaker 2",
+        "text": "We own and live in the house, want 7 to 10 kWp PV as soon as possible, with smart energy management, no competing offers.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 24.0,
+        "speaker": "Speaker 2",
+        "text": "No, the building is definitely not listed — no heritage protection at all. And the roof has standard Frankfurt pan tiles. Scaffolding can go up out front.",
+        "source_type": "transcript"
+      }
+    ]
+  },
+  "photo_observations": {},
+  "stage2": {
+    "claims": [],
+    "photo_promises": [],
+    "transcript_hazards": [],
+    "unlisted_transcript_hazard": null
+  },
+  "human_overrides": {},
+  "items": {},
+  "visible_item_ids": [],
+  "flags": [],
+  "export_gate": {
+    "ready": false,
+    "blocking_items": [],
+    "pending_signatures": []
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "summary": "Multi-source synthesis: homeowner refuses timeline during visit, then confirms 'In 2-3 months' + DOB via follow-up email; oil tank disposal + <5m neighbour distance flagged.",
+  "expected_items": {
+    "6c27d96c-a094-4a04-a792-66b929c22029": "5-7 kWp",
+    "b5e75f13-f2fc-4213-8877-e749616d3f8e": "Yes",
+    "9e6950c6-70b7-4121-acb7-f4a348826585": "In 2-3 months",
+    "b9ff8b42-c19f-4c29-977e-0a5eaaf41984": "Yes",
+    "e38f2040-5ad2-462f-8bc6-6a44b1dc9762": "No",
+    "f2e029d6-2700-460b-b79b-1c1789c52e39": "Owner and primary residence",
+    "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13": "Yes",
+    "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b": "Pantile",
+    "9e18fc3f-02f8-4064-bc94-9179ee9393de": "No",
+    "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a": [
+      "Hot water storage tank"
+    ],
+    "1de0a7b5-efbc-484b-8b99-b7894753754a": "Yes",
+    "a2aa5384-bca5-49f5-8528-3055955fa440": "< 5 m"
+  },
+  "expected_missing": [
+    "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287"
+  ],
+  "expected_conflicts": [],
+  "expected_hazard_rules": [
+    "oil_tank_decommissioning",
+    "neighbour_noise_distance"
+  ],
+  "optional_hazard_rules": [
+    "existing_energy_systems",
+    "roof_obstacles_shading",
+    "tight_indoor_access"
+  ],
+  "expected_image_slots": {
+    "4a8e978c-35ba-49ef-b311-dc0b423a03d7:755742a1-44b7-4967-87e8-8d4a28a44bd9": [
+      "Images/Gemini_Generated_Image_7y7qae7y7qae7y7q.jpeg"
+    ],
+    "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0:a154952f-5a94-4b6b-b528-904b8e5683f7": [
+      "Images/Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg"
+    ]
+  }
+}

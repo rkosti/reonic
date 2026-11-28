@@ -1,0 +1,66 @@
+{
+  "visit_id": "dev_05_oil_solar_thermal_and_email",
+  "title": "Dev 05 — Oil Tank Decommissioning + Solar Thermal + Homeowner Email",
+  "checklist_id": "checklist.example.en",
+  "homeowner_phone": "4915162495729",
+  "arrival_verified": true,
+  "otp_code": null,
+  "photo_map": {
+    "photo_01": "Images/Gemini_Generated_Image_g965f0g965f0g965.jpeg",
+    "photo_02": "Images/Gemini_Generated_Image_7y7qae7y7qae7y7q.jpeg",
+    "photo_03": "Images/Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg",
+    "photo_04": "Images/Gemini_Generated_Image_dick59dick59dick.jpeg",
+    "photo_05": "Images/Gemini_Generated_Image_7fn4l17fn4l17fn4.jpeg"
+  },
+  "transcript": {
+    "meetingName": "Site visit - Mr. Hoffmann (Visit + Follow-up Email)",
+    "segments": [
+      {
+        "timeSeconds": 12.0,
+        "speaker": "Speaker 1",
+        "text": "So Mr. Hoffmann, owner-occupied, not listed, 5 to 7 kWp PV with smart energy management, and we have a competing offer from your heating guy?",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 22.0,
+        "speaker": "Speaker 2",
+        "text": "Correct, yes. Scaffolding fits fine in the garden. We have red clay pantiles, a hot water storage tank, and flat solar thermal collectors on the roof.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 48.0,
+        "speaker": "Speaker 1",
+        "text": "Downstairs we have the oil boiler with the two plastic oil tanks that need pumping out and disposal. Narrowest basement door is 71 cm wide by 185 cm beam height. Neighbour window is 3.6 metres away.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 75.0,
+        "speaker": "Speaker 2",
+        "text": "I can't tell you the installation timeline today — I'll email you once I talk to my children.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 120.0,
+        "speaker": "Homeowner (Email)",
+        "text": "Hi Tom, spoke with our kids — let's carry out the project in 2-3 months. Also my date of birth for the grid registration is 11.02.1946.",
+        "source_type": "email"
+      }
+    ]
+  },
+  "photo_observations": {},
+  "stage2": {
+    "claims": [],
+    "photo_promises": [],
+    "transcript_hazards": [],
+    "unlisted_transcript_hazard": null
+  },
+  "human_overrides": {},
+  "items": {},
+  "visible_item_ids": [],
+  "flags": [],
+  "export_gate": {
+    "ready": false,
+    "blocking_items": [],
+    "pending_signatures": []
+  }
+}
