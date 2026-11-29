@@ -64,17 +64,32 @@ def _recompute_deterministic(state: VisitState, checklist: ReonicChecklist) -> V
         photo_map=state.photo_map,
     )
     # Preserve any previously fetched Tavily citations on matching rule_ids/texts
-    prev_cit = {(f.rule_id, f.text): (f.citation_title, f.citation_url) for f in state.flags if f.citation_url}
+    prev_cit = {f.rule_id: (f.citation_title, f.citation_url) for f in state.flags if f.citation_url}
+    merged_flags = []
     for f in flags:
-        if (f.rule_id, f.text) in prev_cit:
-            f.citation_title, f.citation_url = prev_cit[(f.rule_id, f.text)]
+        if f.rule_id in prev_cit:
+            f.citation_title, f.citation_url = prev_cit[f.rule_id]
+        ov = state.flag_overrides.get(f.rule_id)
+        if ov:
+            if ov.get("dismissed"):
+                continue
+            upd: dict[str, Any] = {}
+            if "level" in ov and ov["level"] is not None:
+                upd["level"] = ov["level"]
+            if "text" in ov and ov["text"]:
+                upd["text"] = ov["text"]
+            if "acknowledged" in ov and ov["acknowledged"] is not None:
+                upd["acknowledged"] = ov["acknowledged"]
+            if upd:
+                f = f.model_copy(update=upd)
+        merged_flags.append(f)
 
     gate = check_export_gate(checklist, items, visible_ids)
     return state.model_copy(
         update={
             "items": items,
             "visible_item_ids": visible_ids,
-            "flags": flags,
+            "flags": merged_flags,
             "export_gate": gate,
         }
     )

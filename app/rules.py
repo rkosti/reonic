@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from app.schemas import (
     Claim,
     ConditionalAction,
@@ -756,3 +758,416 @@ def check_export_gate(
                             blockers.append(item.id)
 
     return ExportGate(ready=len(blockers) == 0, blocking_items=blockers, pending_signatures=pending_sigs)
+
+
+BLOCKER_COST_MAP: dict[str, tuple[str, int]] = {
+    "possible_asbestos": ("Asbestos Roof Remediation", 4000),
+    "meter_cabinet_replacement": ("VDE Meter Cabinet Upgrade", 3500),
+    "r290_safety_zone": ("R290 Safety Relocation", 1800),
+    "scaffolding_blocked": ("Special Bridging Scaffolding", 1200),
+    "oil_tank_decommissioning": ("Certified Oil Tank Disposal", 2200),
+    "tight_indoor_access": ("Low-Height Buffer Cylinder", 950),
+    "neighbour_noise_distance": ("Acoustic Hood / Setback", 1100),
+    "new_hot_water_tank_needed": ("Hot Water Storage Tank", 1600),
+    "main_fuse_unknown": ("Utility Fuse Re-Inspection", 450),
+    "unlisted_blocker": ("Site / Permit Blocker", 2500),
+    "unlisted_transcript_blocker": ("Site / Permit Blocker", 2500),
+}
+
+CUSTOMER_FRIENDLY_FLAG: dict[str, str] = {
+    "possible_asbestos": "Your roof panels may contain older fibre-cement. We will arrange a quick safety check before any mounting work.",
+    "meter_cabinet_replacement": "Your electrical meter cabinet needs a modern safety upgrade to support solar and heat-pump loads.",
+    "r290_safety_zone": "We will position the outdoor heat pump safely away from basement windows and drains.",
+    "scaffolding_blocked": "A conservatory or narrow path means we will plan tailored scaffolding access for your roof.",
+    "oil_tank_decommissioning": "We will include certified oil tank removal and disposal in your complete offer.",
+    "tight_indoor_access": "Because of cellar clearance, we will select a compact hot-water tank that fits smoothly.",
+    "neighbour_noise_distance": "We will include quiet-mode placement to keep outdoor sound levels comfortable for neighbours.",
+    "new_hot_water_tank_needed": "Your home currently uses an instantaneous heater, so we will include a modern hot-water storage tank.",
+    "main_fuse_unknown": "We will confirm your main electrical fuse rating so your grid connection is sized accurately.",
+}
+
+
+def compute_visit_analytics(
+    checklist: ReonicChecklist,
+    state: Any,
+    benchmark: dict[str, Any] | None = None,
+    clickstack_configured: bool = False,
+) -> dict[str, Any]:
+    vis_set = set(state.visible_item_ids)
+    fillable = [
+        fi
+        for iid, fi in state.items.items()
+        if iid in vis_set and fi.item_type not in ("Signature",)
+    ]
+    filled_items = [fi for fi in fillable if fi.status == "filled"]
+    conflicts = [fi for fi in fillable if fi.status == "conflict"]
+    missing_items = [fi for fi in fillable if fi.status == "missing"]
+    needs_human = [fi for fi in fillable if fi.status == "needs_human"]
+
+    photos_sorted = sum(
+        1
+        for p in state.photo_observations.values()
+        if p.slot_matches
+    )
+    total_photos = len(state.photo_map)
+    usable_photos = sum(1 for p in state.photo_observations.values() if p.quality.usable)
+    photo_quality_pct = round((usable_photos / max(len(state.photo_observations), 1)) * 100) if state.photo_observations else 100
+
+    camera_roll_saves = 0
+    for fi in fillable:
+        if fi.item_type == "Image":
+            camera_roll_saves += sum(1 for p in fi.image_parts.values() if p.status == "missing" and p.promised_in_transcript)
+
+    blocker_cost_items: list[dict[str, Any]] = []
+    seen_labels: set[str] = set()
+    for fl in state.flags:
+        if fl.rule_id in BLOCKER_COST_MAP:
+            label, eur = BLOCKER_COST_MAP[fl.rule_id]
+            if label not in seen_labels:
+                seen_labels.add(label)
+                blocker_cost_items.append({"label": label, "eur": eur, "level": fl.level, "rule_id": fl.rule_id})
+    total_blocker_eur = sum(b["eur"] for b in blocker_cost_items)
+
+    # Time saved: ~1.5 min per auto-filled item + 1 min per sorted photo + 4 min per caught conflict
+    minutes_saved = round(len(filled_items) * 1.5 + photos_sorted * 1.0 + len(conflicts) * 4.0)
+
+    # Customer-friendly confirmed facts (non-image, non-quality, clean value)
+    confirmed_facts: list[dict[str, str]] = []
+    for fi in filled_items:
+        if fi.item_type == "Image" or "photo quality" in fi.title.lower():
+            continue
+        if fi.value is None or fi.value == "" or fi.value == []:
+            continue
+        val_str = ", ".join(fi.value) if isinstance(fi.value, list) else str(fi.value)
+        confirmed_facts.append({"label": fi.title, "value": val_str})
+        if len(confirmed_facts) >= 6:
+            break
+
+    transparent_findings: list[str] = []
+    for fl in state.flags:
+        if fl.level in ("high", "medium"):
+            friendly = CUSTOMER_FRIENDLY_FLAG.get(fl.rule_id)
+            if friendly and friendly not in transparent_findings:
+                transparent_findings.append(friendly)
+            elif fl.rule_id in ("unlisted_blocker", "unlisted_transcript_blocker"):
+                transparent_findings.append(f"Special site note to plan ahead: {fl.text}")
+
+    next_steps: list[str] = []
+    if conflicts:
+        next_steps.append(f"Your consultant is double-checking {len(conflicts)} detail(s) from your visit notes.")
+    if missing_items:
+        next_steps.append("We may request 1–2 quick follow-up photos by SMS so we don't need a second visit.")
+    next_steps.append("Once confirmed, our engineering team will send your tailored solar & heating proposal.")
+
+    # Source provenance breakdown for Final Analysis
+    src_counts = {"photo": 0, "transcript": 0, "voice_or_email": 0, "human": 0, "missing": 0}
+    conf_vals: list[float] = []
+    for fi in fillable:
+        if fi.status == "missing":
+            src_counts["missing"] += 1
+            continue
+        conf_vals.append(fi.confidence)
+        ev_types = {e.type for e in fi.evidence}
+        if "human_override" in ev_types or fi.item_id in state.human_overrides:
+            src_counts["human"] += 1
+        elif "voice_note" in ev_types or "email" in ev_types:
+            src_counts["voice_or_email"] += 1
+        elif "photo" in ev_types:
+            src_counts["photo"] += 1
+        elif "transcript" in ev_types:
+            src_counts["transcript"] += 1
+        else:
+            src_counts["human"] += 1
+
+    avg_conf = round((sum(conf_vals) / len(conf_vals)) * 100) if conf_vals else 0
+
+    return {
+        "installer": {
+            "estimated_minutes_saved": minutes_saved,
+            "auto_filled_count": len(filled_items),
+            "total_fillable": len(fillable),
+            "photos_sorted_count": photos_sorted,
+            "total_photos": total_photos,
+            "conflicts_caught": len(conflicts),
+            "needs_human_count": len(needs_human),
+            "missing_count": len(missing_items),
+            "camera_roll_saves": camera_roll_saves,
+            "blocker_cost_items": blocker_cost_items,
+            "estimated_blocker_savings_eur": total_blocker_eur,
+            "photo_quality_pct": photo_quality_pct,
+            "export_ready": state.export_gate.ready,
+            "blocking_count": len(state.export_gate.blocking_items),
+        },
+        "customer": {
+            "visit_title": state.title,
+            "arrival_verified": state.arrival_verified,
+            "confirmed_home_facts": confirmed_facts,
+            "transparent_findings": transparent_findings or ["Your site looks straightforward with no major surprises flagged."],
+            "next_steps": next_steps,
+            "homeowner_phone": state.homeowner_phone,
+        },
+        "final_analysis": {
+            "source_breakdown": src_counts,
+            "avg_confidence_pct": avg_conf,
+            "benchmark": benchmark,
+            "clickstack_configured": clickstack_configured,
+            "checklist_name": checklist.name or state.checklist_id,
+        },
+    }
+
+
+def _esc_svg(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def build_f13_diagram_spec(kind: str, state: Any, analytics: dict[str, Any]) -> tuple[str, str]:
+    """Return (plain_text_f13_prompt, clean_local_fallback_svg) for installer | customer | final_analysis."""
+    if kind == "installer":
+        items = analytics["installer"]["blocker_cost_items"] or [
+            {"label": "Standard Site Prep", "eur": 500},
+            {"label": "Re-Visit Avoided", "eur": 350},
+        ]
+        summary_str = ", ".join(f"{b['label']} {b['eur']} EUR" for b in items[:5])
+        prompt = (
+            f"clean minimalist horizontal bar chart of avoided installation-day surprise costs in EUR: "
+            f"{summary_str}, modern emerald green and amber flat vector style on white background, crisp dark labels"
+        )
+        max_v = max((b["eur"] for b in items), default=1000) or 1000
+        bars = []
+        for idx, b in enumerate(items[:5]):
+            y = 58 + idx * 42
+            w = max(40, int((b["eur"] / max_v) * 290))
+            col = "#dc2626" if b.get("level") == "high" else "#d97706"
+            bars.append(
+                f'<text x="20" y="{y+18}" font-family="system-ui,sans-serif" font-size="13" fill="#1e293b">{_esc_svg(b["label"])}</text>'
+                f'<rect x="230" y="{y+3}" width="{w}" height="22" rx="6" fill="{col}" opacity="0.88"/>'
+                f'<text x="{238+w}" y="{y+19}" font-family="system-ui,sans-serif" font-size="13" font-weight="600" fill="#0f172a">€{b["eur"]:,}</text>'
+            )
+        fallback = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 280" width="600" height="280">'
+            '<rect width="600" height="280" rx="14" fill="#ffffff"/>'
+            '<text x="20" y="32" font-family="system-ui,sans-serif" font-size="15" font-weight="700" fill="#0f172a">'
+            'Estimated Installation-Day Surprise Costs Caught Early</text>'
+            + "".join(bars)
+            + "</svg>"
+        )
+        return prompt, fallback
+
+    if kind == "customer":
+        has_flag = len(analytics["customer"]["transparent_findings"]) > 0
+        prompt = (
+            "clean friendly flowchart of a residential home solar and heat pump upgrade journey with 4 connected steps: "
+            "1 Roof & Site Assessment, 2 Meter Cabinet & Grid Check, 3 Tailored Energy Proposal, 4 Clean Installation Day, "
+            "modern mint green and teal flat vector diagram on white background with simple icons and arrows"
+        )
+        step_note = "Safety Check" if has_flag else "Grid Ready"
+        fallback = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" width="640" height="220">'
+            '<rect width="640" height="220" rx="14" fill="#ffffff"/>'
+            '<text x="24" y="34" font-family="system-ui,sans-serif" font-size="15" font-weight="700" fill="#0f172a">'
+            'Your Home Energy Upgrade Journey</text>'
+            '<g font-family="system-ui,sans-serif" text-anchor="middle">'
+            '<rect x="24" y="68" width="128" height="92" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>'
+            '<text x="88" y="108" font-size="13" font-weight="700" fill="#065f46">1. Site Visit</text>'
+            '<text x="88" y="128" font-size="11" fill="#047857">Photos &amp; Notes</text>'
+            '<path d="M156 114 L182 114" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>'
+            '<rect x="184" y="68" width="128" height="92" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>'
+            f'<text x="248" y="108" font-size="13" font-weight="700" fill="#1e40af">2. {step_note}</text>'
+            '<text x="248" y="128" font-size="11" fill="#1d4ed8">Meter &amp; Roof</text>'
+            '<path d="M316 114 L342 114" stroke="#64748b" stroke-width="2"/>'
+            '<rect x="344" y="68" width="128" height="92" rx="12" fill="#fefce8" stroke="#eab308" stroke-width="1.5"/>'
+            '<text x="408" y="108" font-size="13" font-weight="700" fill="#854d0e">3. Proposal</text>'
+            '<text x="408" y="128" font-size="11" fill="#a16207">Fixed Quote</text>'
+            '<path d="M476 114 L502 114" stroke="#64748b" stroke-width="2"/>'
+            '<rect x="504" y="68" width="112" height="92" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>'
+            '<text x="560" y="108" font-size="13" font-weight="700" fill="#064e3b">4. Install</text>'
+            '<text x="560" y="128" font-size="11" fill="#047857">Zero Surprises</text>'
+            '</g></svg>'
+        )
+        return prompt, fallback
+
+    # final_analysis
+    sb = analytics["final_analysis"]["source_breakdown"]
+    prompt = (
+        f"clean minimalist donut chart of checklist evidence sources: "
+        f"Site Photos {sb['photo']}, Meeting Transcript {sb['transcript']}, "
+        f"Voice and Email {sb['voice_or_email']}, Human Confirmed {sb['human']}, Missing {sb['missing']}, "
+        f"modern teal blue emerald amber slate flat vector style on white background with clear legend"
+    )
+    entries = [
+        ("Site Photos", sb["photo"], "#059669"),
+        ("Transcript", sb["transcript"], "#2563eb"),
+        ("Voice / Email", sb["voice_or_email"], "#7c3aed"),
+        ("Human Confirmed", sb["human"], "#0ea5e9"),
+        ("Missing", sb["missing"], "#cbd5e1"),
+    ]
+    total = max(sum(v for _, v, _ in entries), 1)
+    legend = []
+    for idx, (lbl, val, col) in enumerate(entries):
+        y = 72 + idx * 34
+        pct = round((val / total) * 100)
+        legend.append(
+            f'<rect x="310" y="{y-11}" width="14" height="14" rx="4" fill="{col}"/>'
+            f'<text x="334" y="{y}" font-family="system-ui,sans-serif" font-size="13" fill="#1e293b">{lbl}: {val} ({pct}%)</text>'
+        )
+    fallback = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="560" height="250">'
+        '<rect width="560" height="250" rx="14" fill="#ffffff"/>'
+        '<text x="24" y="34" font-family="system-ui,sans-serif" font-size="15" font-weight="700" fill="#0f172a">'
+        'Checklist Evidence Provenance</text>'
+        '<circle cx="150" cy="140" r="72" fill="none" stroke="#e2e8f0" stroke-width="26"/>'
+        '<circle cx="150" cy="140" r="72" fill="none" stroke="#059669" stroke-width="26" stroke-dasharray="220 260" transform="rotate(-90 150 140)"/>'
+        '<circle cx="150" cy="140" r="72" fill="none" stroke="#2563eb" stroke-width="26" stroke-dasharray="110 370" transform="rotate(80 150 140)"/>'
+        f'<text x="150" y="136" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#0f172a">{analytics["final_analysis"]["avg_confidence_pct"]}%</text>'
+        '<text x="150" y="156" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#64748b">avg confidence</text>'
+        + "".join(legend)
+        + "</svg>"
+    )
+    return prompt, fallback
+
+
+def render_reonic_report_html(
+    checklist: ReonicChecklist,
+    state: Any,
+    analytics: dict[str, Any],
+    diagrams: dict[str, str],
+    auto_print: bool = False,
+) -> str:
+    """Render a standalone, print-ready HTML site visit report (with inline F13 SVGs and optional PDF print)."""
+    ins = analytics["installer"]
+    cust = analytics["customer"]
+    vis = set(state.visible_item_ids)
+
+    flags_html = ""
+    if state.flags:
+        rows = []
+        for f in state.flags:
+            col = "#dc2626" if f.level == "high" else "#d97706" if f.level == "medium" else "#2563eb"
+            ack = ' <span class="pill green">✓ Acknowledged</span>' if getattr(f, "acknowledged", False) else ""
+            cit = (
+                f' · <a href="{_esc_svg(f.citation_url)}" target="_blank">{_esc_svg(f.citation_title or "Regulatory source")}</a>'
+                if f.citation_url
+                else ""
+            )
+            rows.append(
+                f'<div class="flag-row" style="border-left-color:{col}">'
+                f'<div><strong>{_esc_svg(f.rule_id.replace("_", " ").upper())}</strong> '
+                f'<span class="pill" style="color:{col};border-color:{col}">{_esc_svg(f.level.upper())}</span>{ack}</div>'
+                f'<div class="muted">{_esc_svg(f.text)}{cit}</div></div>'
+            )
+        flags_html = f'<section><h2>Site Hazards &amp; Compliance Flags</h2>{"".join(rows)}</section>'
+
+    blocks_html = []
+    for b in checklist.blocks:
+        item_rows = []
+        for seg in b.segments:
+            for item in seg.items:
+                if item.id not in vis or item.type in DISPLAY_ONLY_TYPES:
+                    continue
+                fi = state.items.get(item.id)
+                if not fi:
+                    continue
+                if fi.item_type == "Image" and isinstance(fi.value, list):
+                    val_str = ", ".join(v.rsplit("/", 1)[-1] for v in fi.value) if fi.value else "—"
+                else:
+                    val_str = ", ".join(fi.value) if isinstance(fi.value, list) else (str(fi.value) if fi.value is not None else "—")
+                ev_str = "; ".join(
+                    (f"Photo: {(e.file or '').rsplit('/', 1)[-1]}" if e.type == "photo" else f"Quote: {e.quote or e.note or e.type}")
+                    for e in fi.evidence[:2]
+                )
+                st_cls = "green" if fi.status == "filled" else "amber" if fi.status in ("conflict", "needs_human") else ""
+                item_rows.append(
+                    f"<tr><td><strong>{_esc_svg(item.title)}</strong><div class='small'>{_esc_svg(item.type)}</div></td>"
+                    f"<td>{_esc_svg(val_str)}</td>"
+                    f"<td><span class='pill {st_cls}'>{_esc_svg(fi.status)}</span></td>"
+                    f"<td class='small'>{_esc_svg(ev_str or fi.note or '')}</td></tr>"
+                )
+        if item_rows:
+            blocks_html.append(
+                f"<div class='block'><h3><span class='dot' style='background:{_esc_svg(b.backgroundColor or '#059669')}'></span>"
+                f"{_esc_svg(b.name)}</h3>"
+                f"<table><colgroup><col style='width:26%'/><col style='width:26%'/><col style='width:12%'/><col style='width:36%'/></colgroup>"
+                f"<thead><tr><th>Field</th><th>Value</th><th>Status</th><th>Evidence</th></tr></thead>"
+                f"<tbody>{''.join(item_rows)}</tbody></table></div>"
+            )
+
+    diag_cards = []
+    for key, title in (
+        ("installer", "Installer — Surprise Costs Caught Early (F13 Espresso)"),
+        ("customer", "Customer — Home Energy Upgrade Journey (F13 Espresso)"),
+        ("final_analysis", "Final Analysis — Evidence Provenance (F13 Espresso)"),
+    ):
+        if diagrams.get(key):
+            diag_cards.append(f'<div class="svg-card"><h3>{title}</h3>{diagrams[key]}</div>')
+
+    print_script = "<script>window.addEventListener('load', () => setTimeout(() => window.print(), 250));</script>" if auto_print else ""
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>{_esc_svg(state.title)} — Reonic Site Visit Report</title>
+  <style>
+    body {{ font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; color: #0f172a; background: #f8fafc; margin: 0; padding: 28px; }}
+    .wrap {{ max-width: 980px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 32px; }}
+    .top {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 18px; margin-bottom: 22px; }}
+    h1 {{ margin: 0 0 6px; font-size: 24px; }}
+    h2 {{ font-size: 16px; margin: 24px 0 12px; border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; }}
+    h3 {{ font-size: 14px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }}
+    .muted {{ color: #475569; font-size: 13px; line-height: 1.5; }}
+    .small {{ color: #64748b; font-size: 11px; }}
+    .kpis {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }}
+    .kpi {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; }}
+    .kpi .v {{ font-size: 22px; font-weight: 700; margin-top: 4px; color: #059669; }}
+    .pill {{ display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid #cbd5e1; color: #334155; }}
+    .pill.green {{ background: #ecfdf5; border-color: #a7f3d0; color: #047857; }}
+    .pill.amber {{ background: #fffbeb; border-color: #fde68a; color: #92400e; }}
+    .flag-row {{ border-left: 4px solid #dc2626; background: #fffafa; padding: 10px 14px; border-radius: 8px; margin-bottom: 10px; }}
+    .svg-grid {{ display: grid; grid-template-columns: 1fr; gap: 14px; }}
+    .svg-card {{ border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #fff; page-break-inside: avoid; }}
+    .svg-card svg {{ width: 100%; height: auto; max-height: 300px; display: block; }}
+    .block {{ margin-bottom: 18px; page-break-inside: avoid; }}
+    .dot {{ width: 10px; height: 10px; border-radius: 3px; display: inline-block; }}
+    table {{ width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }}
+    th, td {{ text-align: left; padding: 9px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; line-height: 1.45; }}
+    th {{ background: #f8fafc; font-size: 11px; text-transform: uppercase; color: #64748b; }}
+    .btn {{ background: #059669; color: #fff; border: none; padding: 9px 16px; border-radius: 9px; font-weight: 600; cursor: pointer; font-size: 13px; }}
+    @media print {{ body {{ background: #fff; padding: 0; }} .wrap {{ border: none; padding: 0; }} .no-print {{ display: none !important; }} }}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>{_esc_svg(state.title)}</h1>
+        <div class="muted">Reonic Site Visit Copilot Report · Checklist: <strong>{_esc_svg(checklist.name or state.checklist_id)}</strong></div>
+        <div style="margin-top:8px;">
+          <span class="pill {'green' if state.export_gate.ready else 'amber'}">{'✓ Planner-Ready Export' if state.export_gate.ready else f'Draft ({len(state.export_gate.blocking_items)} open items)'}</span>
+          {' <span class="pill green">✓ Arrival Verified (Vonage 2FA)</span>' if cust['arrival_verified'] else ''}
+        </div>
+      </div>
+      <button class="btn no-print" onclick="window.print()">Save as PDF / Print</button>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="small">Admin Time Saved</div><div class="v">~{ins['estimated_minutes_saved']} min</div></div>
+      <div class="kpi"><div class="small">Surprise Costs Caught</div><div class="v" style="color:#d97706;">€{ins['estimated_blocker_savings_eur']:,}</div></div>
+      <div class="kpi"><div class="small">Auto-Filled Fields</div><div class="v">{ins['auto_filled_count']} / {ins['total_fillable']}</div></div>
+      <div class="kpi"><div class="small">Photo Quality Pass</div><div class="v">{ins['photo_quality_pct']}%</div></div>
+    </div>
+
+    {flags_html}
+
+    <section>
+      <h2>Visual Analytics (F13 Espresso Vector Diagrams)</h2>
+      <div class="svg-grid">{''.join(diag_cards)}</div>
+    </section>
+
+    <section>
+      <h2>Completed Reonic Checklist</h2>
+      {''.join(blocks_html)}
+    </section>
+  </div>
+  {print_script}
+</body>
+</html>"""

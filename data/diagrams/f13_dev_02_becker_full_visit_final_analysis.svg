@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" role="img" aria-labelledby="dv8c37cf-t dv8c37cf-d" font-family="Saans, 'Helvetica Neue', Helvetica, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<title id="dv8c37cf-t">Checklist evidence sources</title>
+<desc id="dv8c37cf-d">Donut chart: Checklist evidence sources. 5 parts of 55: Meeting Transcript 40%, Site Photos 33%, Missing 27%, Voice and Email 0%, Human Confirmed 0%. Largest: Meeting Transcript.</desc>
+<rect width="640" height="400" fill="#ffffff" data-role="background"/>
+<!--Title--><g data-part="title" data-role="title"><title>Title</title>
+<text x="320" y="31.4" font-size="15" font-weight="500" fill="#000000" text-anchor="middle" data-role="title">Checklist evidence sources</text>
+</g>
+<!--Subtitle--><g data-part="subtitle" data-role="caption"><title>Subtitle</title>
+<text x="320" y="47.36" font-size="11" fill="#5c5c5c" text-anchor="middle" data-role="caption">Count</text>
+</g>
+<!--Meeting Transcript: 22 (40%)--><path d="M301.09 72A150 150 0 0 1 389.26 343.35L353.99 294.81A90 90 0 0 0 301.09 132Z" fill="#6a74f2" stroke="#000000" stroke-width="1.5" stroke-linejoin="round" data-part="meeting-transcript" data-role="series"><title>Meeting Transcript: 22 (40%)</title></path>
+<!--Site Photos: 18 (33%)--><path d="M389.26 343.35A150 150 0 0 1 152.62 243.35L212.01 234.81A90 90 0 0 0 353.99 294.81Z" fill="#eb6834" stroke="#000000" stroke-width="1.5" stroke-linejoin="round" data-part="site-photos" data-role="series"><title>Site Photos: 18 (33%)</title></path>
+<!--Missing: 15 (27%)--><path d="M152.62 243.35A150 150 0 0 1 301.09 72L301.09 132A90 90 0 0 0 212.01 234.81Z" fill="#1baf7a" stroke="#000000" stroke-width="1.5" stroke-linejoin="round" data-part="missing" data-role="series"><title>Missing: 15 (27%)</title></path>
+<!--Meeting Transcript: 22 (40%)--><g data-part="meeting-transcript" data-role="label"><title>Meeting Transcript: 22 (40%)</title>
+<path d="M443.75 175.65L451.74 171.32L471.09 171.32" fill="none" stroke="#000000" stroke-width="0.75" stroke-linejoin="round" data-role="leader"/>
+<text x="475.09" y="175.29" font-size="11" fill="#000000" text-anchor="start" data-role="label">Meeting Transcript <tspan fill="#5c5c5c" data-role="value">22 (40%)</tspan></text>
+</g>
+<!--Missing: 15 (27%)--><g data-part="missing" data-role="label"><title>Missing: 15 (27%)</title>
+<path d="M187.73 123.77L181.38 114.6L131.09 114.6" fill="none" stroke="#000000" stroke-width="0.75" stroke-linejoin="round" data-role="leader"/>
+<text x="127.09" y="118.57" font-size="11" fill="#000000" text-anchor="end" data-role="label">Missing <tspan fill="#5c5c5c" data-role="value">15 (27%)</tspan></text>
+</g>
+<!--Site Photos: 18 (33%)--><g data-part="site-photos" data-role="label"><title>Site Photos: 18 (33%)</title>
+<path d="M242.7 360.17L239.43 373.06L131.09 373.06" fill="none" stroke="#000000" stroke-width="0.75" stroke-linejoin="round" data-role="leader"/>
+<text x="127.09" y="377.03" font-size="11" fill="#000000" text-anchor="end" data-role="label">Site Photos <tspan fill="#5c5c5c" data-role="value">18 (33%)</tspan></text>
+</g>
+<!--Total: 55--><g data-part="total" data-role="value"><title>Total: 55</title>
+<text x="301.09" y="221" font-size="13" font-weight="500" fill="#000000" text-anchor="middle" data-role="value">55</text>
+<text x="301.09" y="235" font-size="11" fill="#5c5c5c" text-anchor="middle" data-role="label">Total</text>
+</g>
+</svg>

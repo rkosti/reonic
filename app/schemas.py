@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Literal
+from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 
@@ -262,6 +262,7 @@ class Flag(BaseModel):
     evidence: list[EvidenceRef] = Field(default_factory=list)
     citation_title: str | None = None
     citation_url: str | None = None
+    acknowledged: bool = False
 
 
 class ExportGate(BaseModel):
@@ -282,6 +283,7 @@ class VisitState(BaseModel):
     photo_observations: dict[str, PhotoObservation] = Field(default_factory=dict)
     stage2: Stage2Extraction = Field(default_factory=Stage2Extraction)
     human_overrides: dict[str, FilledItem] = Field(default_factory=dict)
+    flag_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
     items: dict[str, FilledItem] = Field(default_factory=dict)
     visible_item_ids: list[str] = Field(default_factory=list)
     flags: list[Flag] = Field(default_factory=list)

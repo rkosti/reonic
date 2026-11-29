@@ -6,6 +6,9 @@ import hashlib
 import io
 import json
 import os
+import re
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +30,8 @@ load_dotenv(ROOT / ".env")
 
 CACHE_DIR = ROOT / "data" / "cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
+DIAGRAMS_DIR = ROOT / "data" / "diagrams"
+DIAGRAMS_DIR.mkdir(parents=True, exist_ok=True)
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY") or os.getenv("gemini") or ""
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
@@ -37,9 +42,13 @@ VONAGE_API_KEY = os.getenv("VONAGE_API_KEY", "64a4d3bd")
 VONAGE_API_SECRET = os.getenv("VONAGE_API_SECRET") or os.getenv("vonage") or ""
 CLICKSTACK_OTLP_ENDPOINT = (os.getenv("CLICKSTACK_OTLP_ENDPOINT") or "").strip()
 CLICKSTACK_API_KEY = (os.getenv("CLICKSTACK_API_KEY") or "").strip()
+F13_API_KEY = (os.getenv("f13-api") or os.getenv("ESPRESSO_API_KEY") or "").strip()
+F13_BASE_URL = (os.getenv("f13-base-url") or "https://ls-espresso-openai-yezmxbhcwq-ew.a.run.app/v1").strip().rstrip("/")
 
 _genai_client: Any = None
 _tracer: Any = None
+_F13_LOCK = threading.Lock()
+_F13_LAST_CALL = 0.0
 
 
 def get_genai_client() -> Any:
@@ -401,3 +410,73 @@ def send_vonage_sms(to_number: str, text: str, dry_run: bool = False) -> dict[st
         return {"sent": True, "mode": "live", "message_uuid": msg_uuid, "to": clean_to, "text": text}
     except Exception as exc:
         return {"sent": False, "mode": "error", "error": str(exc), "to": clean_to, "text": text}
+
+
+# --- 7. F13 Espresso Vector SVG Generation (rate-limited <= 2 req/s, disk-cached) ---
+
+def _extract_svg_fragment(raw: str) -> str | None:
+    m = re.search(r"<svg\b[\s\S]*?</svg>", raw, flags=re.IGNORECASE)
+    return m.group(0).strip() if m else None
+
+
+def generate_f13_svg(
+    prompt: str,
+    fallback_svg: str,
+    diagram_path: Path | None = None,
+    allow_live: bool = False,
+    force_refresh: bool = False,
+) -> dict[str, Any]:
+    """Serve pre-generated / cached F13 Espresso SVG (0 live API calls by default).
+    Only hits F13 live when allow_live=True, enforcing >=0.6s spacing (< 2 calls/sec)."""
+    global _F13_LAST_CALL
+
+    if not force_refresh and diagram_path is not None and diagram_path.exists():
+        text = diagram_path.read_text(encoding="utf-8")
+        if "<svg" in text:
+            return {"svg": text, "source": "f13_espresso", "cached": True}
+
+    h = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:24]
+    cache_file = CACHE_DIR / f"f13_{h}.svg"
+    if not force_refresh and cache_file.exists():
+        text = cache_file.read_text(encoding="utf-8")
+        if "<svg" in text:
+            if diagram_path is not None and not diagram_path.exists():
+                diagram_path.parent.mkdir(parents=True, exist_ok=True)
+                diagram_path.write_text(text, encoding="utf-8")
+            return {"svg": text, "source": "f13_espresso", "cached": True}
+
+    if not allow_live or not F13_API_KEY:
+        return {"svg": fallback_svg, "source": "fallback", "cached": False}
+
+    try:
+        with _F13_LOCK:
+            elapsed = time.monotonic() - _F13_LAST_CALL
+            if elapsed < 0.65:
+                time.sleep(0.65 - elapsed)
+            _F13_LAST_CALL = time.monotonic()
+
+        with httpx.Client(timeout=180.0) as http:
+            resp = http.post(
+                f"{F13_BASE_URL}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {F13_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": "espresso",
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+            )
+            resp.raise_for_status()
+            content = resp.json()["choices"][0]["message"]["content"]
+            svg = _extract_svg_fragment(content)
+            if svg:
+                cache_file.write_text(svg, encoding="utf-8")
+                if diagram_path is not None:
+                    diagram_path.parent.mkdir(parents=True, exist_ok=True)
+                    diagram_path.write_text(svg, encoding="utf-8")
+                return {"svg": svg, "source": "f13_espresso", "cached": False}
+    except Exception:
+        pass
+
+    return {"svg": fallback_svg, "source": "fallback", "cached": False}

@@ -8,15 +8,20 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
 from app.integrations import (
+    CLICKSTACK_API_KEY,
+    CLICKSTACK_OTLP_ENDPOINT,
+    DIAGRAMS_DIR,
     ROOT,
+    generate_f13_svg,
     init_telemetry,
     send_vonage_sms,
     transcribe_voice_note_gradium,
 )
+from app.rules import build_f13_diagram_spec, compute_visit_analytics, render_reonic_report_html
 from app.pipeline import (
     _recompute_deterministic,
     add_email_or_note,
@@ -120,6 +125,13 @@ class CreateVisitReq(BaseModel):
 
 class PatchItemReq(BaseModel):
     value: str | list[str] | None = None
+
+
+class PatchFlagReq(BaseModel):
+    level: Literal["high", "medium", "low"] | None = None
+    text: str | None = None
+    acknowledged: bool | None = None
+    dismiss: bool = False
 
 
 class ResolveConflictReq(BaseModel):
@@ -293,6 +305,31 @@ def api_resolve_conflict(visit_id: str, item_id: str, req: ResolveConflictReq) -
     return {"visit": state.model_dump()}
 
 
+@app.patch("/api/visits/{visit_id}/flags/{rule_id}")
+def api_patch_flag(visit_id: str, rule_id: str, req: PatchFlagReq) -> dict[str, Any]:
+    state = load_visit_or_404(visit_id)
+    cl = get_checklist_or_404(state.checklist_id)
+    if not any(f.rule_id == rule_id for f in state.flags):
+        raise HTTPException(status_code=404, detail=f"Hazard flag '{rule_id}' not found")
+    overrides = dict(state.flag_overrides)
+    cur = dict(overrides.get(rule_id, {}))
+    if req.dismiss:
+        cur["dismissed"] = True
+    else:
+        cur["dismissed"] = False
+        if req.level is not None:
+            cur["level"] = req.level
+        if req.text is not None and req.text.strip():
+            cur["text"] = req.text.strip()
+        if req.acknowledged is not None:
+            cur["acknowledged"] = req.acknowledged
+    overrides[rule_id] = cur
+    state = state.model_copy(update={"flag_overrides": overrides})
+    state = _recompute_deterministic(state, cl)
+    save_visit(state)
+    return {"visit": state.model_dump()}
+
+
 @app.post("/api/visits/{visit_id}/photos")
 async def api_upload_photo(
     visit_id: str,
@@ -389,3 +426,108 @@ def api_export_visit(visit_id: str, draft: bool = False) -> JSONResponse:
             },
         )
     return JSONResponse(export_reonic_json(state))
+
+
+@app.get("/api/visits/{visit_id}/export-html")
+def api_export_visit_html(
+    visit_id: str,
+    draft: bool = False,
+    download: bool = False,
+    print_pdf: bool = False,
+) -> HTMLResponse:
+    state = load_visit_or_404(visit_id)
+    if not draft and not state.export_gate.ready:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "message": "Export blocked until conflicts and required items are resolved.",
+                "blocking_items": state.export_gate.blocking_items,
+            },
+        )
+    cl = get_checklist_or_404(state.checklist_id)
+    analytics = compute_visit_analytics(
+        cl,
+        state,
+        benchmark=_load_benchmark(),
+        clickstack_configured=bool(CLICKSTACK_OTLP_ENDPOINT and CLICKSTACK_API_KEY),
+    )
+    diagrams: dict[str, str] = {}
+    for kind in ("installer", "customer", "final_analysis"):
+        prompt, fallback_svg = build_f13_diagram_spec(kind, state, analytics)
+        diag_path = DIAGRAMS_DIR / f"f13_{visit_id}_{kind}.svg"
+        diagrams[kind] = generate_f13_svg(prompt, fallback_svg, diagram_path=diag_path, allow_live=False)["svg"]
+
+    html = render_reonic_report_html(cl, state, analytics, diagrams, auto_print=print_pdf)
+    headers = {}
+    if download:
+        headers["Content-Disposition"] = f'attachment; filename="{visit_id}_reonic_report.html"'
+    return HTMLResponse(content=html, headers=headers)
+
+
+def _load_benchmark() -> dict[str, Any] | None:
+    if RESULTS_FILE.exists():
+        try:
+            return json.loads(RESULTS_FILE.read_text())
+        except Exception:
+            return None
+    return None
+
+
+@app.get("/api/visits/{visit_id}/analytics")
+def api_visit_analytics(visit_id: str) -> dict[str, Any]:
+    state = load_visit_or_404(visit_id)
+    cl = get_checklist_or_404(state.checklist_id)
+    return compute_visit_analytics(
+        cl,
+        state,
+        benchmark=_load_benchmark(),
+        clickstack_configured=bool(CLICKSTACK_OTLP_ENDPOINT and CLICKSTACK_API_KEY),
+    )
+
+
+@app.get("/api/visits/{visit_id}/diagram/{kind}")
+def api_get_diagram(visit_id: str, kind: Literal["installer", "customer", "final_analysis"]) -> dict[str, Any]:
+    """Serve pre-generated F13 Espresso SVG from disk (zero live API calls)."""
+    state = load_visit_or_404(visit_id)
+    cl = get_checklist_or_404(state.checklist_id)
+    analytics = compute_visit_analytics(cl, state, benchmark=_load_benchmark())
+    prompt, fallback_svg = build_f13_diagram_spec(kind, state, analytics)
+    diag_path = DIAGRAMS_DIR / f"f13_{visit_id}_{kind}.svg"
+    res = generate_f13_svg(prompt, fallback_svg, diagram_path=diag_path, allow_live=False)
+    return {"kind": kind, "prompt": prompt, **res}
+
+
+@app.post("/api/visits/{visit_id}/diagram/{kind}")
+def api_regenerate_diagram(visit_id: str, kind: Literal["installer", "customer", "final_analysis"]) -> dict[str, Any]:
+    """Explicitly regenerate an F13 Espresso SVG (rate-limited <= 2 req/s)."""
+    state = load_visit_or_404(visit_id)
+    cl = get_checklist_or_404(state.checklist_id)
+    analytics = compute_visit_analytics(cl, state, benchmark=_load_benchmark())
+    prompt, fallback_svg = build_f13_diagram_spec(kind, state, analytics)
+    diag_path = DIAGRAMS_DIR / f"f13_{visit_id}_{kind}.svg"
+    res = generate_f13_svg(prompt, fallback_svg, diagram_path=diag_path, allow_live=True, force_refresh=True)
+    return {"kind": kind, "prompt": prompt, **res}
+
+
+@app.post("/api/visits/{visit_id}/photos/sample/{sample_name}")
+async def api_add_sample_photo(
+    visit_id: str,
+    sample_name: str,
+    item_id: str | None = None,
+    part_id: str | None = None,
+) -> dict[str, Any]:
+    """1-click demo helper: drop a generated Nano Banana Pro sample photo into the visit (optionally into a specific slot)."""
+    safe = Path(sample_name).name
+    src = ROOT / "data" / "generated_images" / safe
+    if not src.exists():
+        raise HTTPException(status_code=404, detail=f"Sample photo '{safe}' not found")
+    state = load_visit_or_404(visit_id)
+    cl = get_checklist_or_404(state.checklist_id)
+    dest_dir = UPLOADS_DIR / visit_id
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest_path = dest_dir / f"{uuid.uuid4().hex[:6]}_{safe}"
+    shutil.copy2(src, dest_path)
+    target_slot = (item_id, part_id) if (item_id and part_id) else None
+    state = await add_photo_incremental(state, cl, dest_path, target_slot=target_slot)
+    save_visit(state)
+    return {"visit": state.model_dump()}

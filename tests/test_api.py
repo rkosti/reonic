@@ -48,3 +48,32 @@ def test_bootstrap_and_custom_visit_lifecycle():
     r_draft = client.get(f"/api/visits/{vid}/sms-draft")
     assert r_draft.status_code == 200
     assert "reonic" in r_draft.json()["draft"].lower()
+
+    # 6. 3-Audience Analytics endpoint
+    r_an = client.get(f"/api/visits/{vid}/analytics")
+    assert r_an.status_code == 200
+    an = r_an.json()
+    assert "installer" in an and "customer" in an and "final_analysis" in an
+    assert "estimated_minutes_saved" in an["installer"]
+    assert "estimated_blocker_savings_eur" in an["installer"]
+    assert "confirmed_home_facts" in an["customer"]
+    assert "source_breakdown" in an["final_analysis"]
+
+    # 7. Pre-generated / cached F13 diagram GET endpoints (zero live API calls)
+    for kind in ("installer", "customer", "final_analysis"):
+        r_diag = client.get(f"/api/visits/{vid}/diagram/{kind}")
+        assert r_diag.status_code == 200
+        d = r_diag.json()
+        assert "<svg" in d["svg"]
+        assert d["source"] in ("f13_espresso", "fallback")
+
+    # 8. Modify, acknowledge, and dismiss a hazard flag
+    r_missing_flag = client.patch(f"/api/visits/{vid}/flags/nonexistent", json={"acknowledged": True})
+    assert r_missing_flag.status_code == 404
+
+    # 9. Readable HTML report export (with inline SVGs & optional PDF print)
+    r_html = client.get(f"/api/visits/{vid}/export-html?draft=true")
+    assert r_html.status_code == 200
+    assert "text/html" in r_html.headers["content-type"]
+    assert "API Test Visit" in r_html.text
+    assert "<svg" in r_html.text
