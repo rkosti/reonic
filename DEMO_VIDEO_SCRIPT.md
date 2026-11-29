@@ -1,64 +1,69 @@
-# 2-Minute Loom Demo Script — Reonic Site Visit Copilot
+# 2-Minute Judge Demo Script — Reonic Site Visit Copilot
 
-**Target length:** `2:00` (120 seconds)  
-**Pre-flight check (before hitting Record):**
-- Server running locally at `http://localhost:8000` (browser zoomed to 100%, clean window).
-- All F13 Espresso SVG diagrams are pre-generated in `data/diagrams/` (zero live F13 calls during recording — instant `0 ms` render).
-- Keep `data/demo_voice_note.wav` handy on Desktop if you want to show live Gradium STT.
+**Target length:** `~2:00` (`115–120s`) · **Voiceover:** Gradium TTS · **Resolution:** `1920x1080` H.264 MP4
 
 ---
 
-## 0:00 – 0:25 | The Problem, Our Solution & Step 1 (Visit Intake)
+## 0:00 – 0:10 | Scene 01 — Cold Open (Problem & Stakes)
 
-**Screen:** Landing page (`Step 1 — Visit Intake`) showing the 4 clean scenario cards.  
-**Say:**
-> "Solar and heat-pump installers lose 30 to 45 minutes per site visit sorting photos, re-listening to recordings, and typing into checklists—and still miss costly surprises like asbestos roofs or outdated meter cabinets.
->
-> We built **Reonic Site Visit Copilot**: a 3-step AI workflow that ingests *any* installer-defined Reonic checklist JSON, unsorted site photos, and the meeting transcript—using Gemini vision and deterministic rules so every single field is backed by clickable evidence.
->
-> Here in Step 1, we optionally verify consultant arrival with Vonage 2FA, pick **Mr. Krämer's visit**, and click **Analyze Site Visit**."
-
-**Action:** Click **Analyze Site Visit & Continue →** (advances to Step 2).
+**Visual:** Branded dark blueprint title card showing real corrugated asbestos roof and outdated Diazed screw-fuse cabinet site photos.  
+**Narration:**
+> "Solar and heat-pump installers lose 35 minutes per visit to manual checklists — and still miss costly surprises like asbestos roofs or outdated meter cabinets."
 
 ---
 
-## 0:25 – 1:10 | Step 2 — Exception-First Review & Live Fixes
+## 0:10 – 0:21 | Scene 02 — Step 1: Visit Intake & Vonage 2FA
 
-**Screen:** `Step 2 — Review & Fix` (`Action Needed` tab open by default).  
-**Say:**
-> "Instead of forcing the installer to scroll through 25 fields, Step 2 opens on **Action Needed**.
->
-> First, our deterministic hazard engine immediately flags two high-risk blockers: a **possible asbestos roof** and an **outdated screw-fuse meter cabinet**, complete with **Tavily regulatory citations** (TRGS 519 and VDE-AR-N 4100).
->
-> Second, when the homeowner said *'meter cabinet is fine'* in the transcript, our vision model saw porcelain screw fuses—so it raises a **side-by-side conflict**. One click on **Inspect Photo** opens the slide-over evidence drawer, and **Keep Photo** resolves it in zero milliseconds.
->
-> Third, for missing photos, we check the transcript first: if the consultant promised to take a photo at `09:11`, we tell them to check their camera roll before bothering the homeowner. We can also drop a missing photo, paste an email, or upload a **Gradium voice note** to update the checklist live. And clicking **Full Reonic Checklist** shows every native Reonic block and sorted photo."
-
-**Actions:**
-1. Click **Inspect photo** on the meter cabinet conflict → show drawer → close → click **✓ Keep Photo**.
-2. Click **+ Drop Sample Photo (HAK 3x63A)** (or upload `data/demo_voice_note.wav`).
-3. Briefly click **Full Reonic Checklist** tab (2 seconds), then click **Next: Analytics & Handoff →**.
+**Visual:** Live app (`Step 1 — Visit Intake`) with the 4 scenario cards (`Mr. Krämer`, `Mr. Becker`, 2 unseen OOD traps). Click **Send 2FA Code → Verify** (Vonage arrival verification), select **Mr. Krämer**, and click **Analyze Site Visit & Continue →**.  
+**Narration:**
+> "Meet Reonic Site Visit Copilot: models extract evidence, deterministic Python decides. In Step 1, we verify arrival with Vonage 2FA SMS and analyze Mr. Krämer's visit."
 
 ---
 
-## 1:10 – 1:50 | Step 3 — 3-Audience Analytics & F13 Espresso Vector Diagrams
+## 0:21 – 0:40 | Scene 03 — Step 2: Deterministic Hazards & Clickable Evidence
 
-**Screen:** `Step 3 — Analytics & Handoff`.  
-**Say:**
-> "Step 3 turns that single visit into **three tailored analytics views**, powered by editable vector SVGs from the **F13 Espresso API**:
->
-> 1. **Installer Analytics:** Shows admin time saved, photo quality pass rate, and an **F13 vector bar chart** of installation-day surprise costs caught early—over €7,500 on this job alone.
-> 2. **Customer Summary:** A jargon-free homeowner report with confirmed facts, transparent next steps, an **F13 home energy journey flowchart**, plus one-click **Vonage SMS** and **Print / Save PDF**.
-> 3. **Final Analysis:** An **F13 evidence-provenance donut chart**, live **ClickStack OpenTelemetry** tracing, and our strict evaluation scorecard—**98.3% field accuracy on dev** and **100% on untouched holdout and unseen out-of-distribution sites** like heritage slate roofs and Fernwärme rowhouses."
-
-**Actions:** Click through **Installer Analytics** → **Customer Summary** → **Final Analysis & Benchmarks** (all 3 F13 SVGs render instantly at `0 ms`).
+**Visual:** `Step 2 — Review & Fix` opens directly on **Action Needed**. KPI cards highlight auto-filled fields, conflicts, missing required items, and high-risk hazards. Inspect **Possible Asbestos (`TRGS 519` Tavily link)** and **Outdated Meter Cabinet (`VDE-AR-N 4100` Tavily link)**, open the slide-over photo evidence drawer, and click **✓ Acknowledge**.  
+**Narration:**
+> "Instead of scrolling through 55 fields, Step 2 opens on Action Needed. Our deterministic hazard engine flags two high-risk blockers: a corrugated asbestos roof and outdated screw fuses, complete with clickable photo evidence and live Tavily citations for TRGS 519 and VDE-AR-N 4100."
 
 ---
 
-## 1:50 – 2:00 | Export Gate & Planner Handoff
+## 0:40 – 1:02 | Scene 04 — Side-by-Side Conflicts (0 ms) & Live Multimodal Capture
 
-**Screen:** Bottom wizard bar (`Export JSON for Planner`).  
-**Say:**
-> "Finally, the **Export JSON for Planner** gate ensures no visit leaves with unresolved conflicts or missing required fields—handing back clean, schema-exact Reonic JSON ready for immediate quoting. Thank you!"
+**Visual:** Side-by-side conflict cards (300 L storage tank vs. *"instantaneous water heater"*, Diazed screw fuses vs. *"redone recently"*, conservatory blocking scaffolding). Click **Inspect photo** and **Inspect transcript** (drawer displays exact photo & timestamped quote), click **✓ Keep Photo** across all 3 conflicts (`0 ms` deterministic updates). Attach missing **Service Connection Box (`HAK 3x63A`)** photo, upload **Wall Penetration** photo, and upload **`data/demo_voice_note.wav` (Gradium STT)** → Export Gate turns green.  
+**Narration:**
+> "When the homeowner claimed an under-sink heater and a recently redone cabinet, Gemini vision saw a 300-liter tank and porcelain screw fuses — raising instant side-by-side conflicts. One click inspects both sources and keeps the photo in zero milliseconds. Dropping missing photos and a live Gradium voice note updates the checklist and unlocks export."
 
-**Action:** Click **Export JSON for Planner** (or show the readiness gate). End recording.
+---
+
+## 1:02 – 1:15 | Scene 05 — Native Full Reonic Checklist + Mr. Becker Cutaway
+
+**Visual:** Click **Full Reonic Checklist** showing authentic Reonic color-coded blocks (`#92d050`, `#425889`, `#7b2465`, `#ff7a00`) and sorted photo thumbnails. Cut briefly (~8s) to **Mr. Becker (`dev_02` — Real 30-Min Reonic Transcript)** showcasing **`📱 Check Consultant Camera Roll First`** (`@ 09:11`) and the timestamped transcript quote in the evidence drawer.  
+**Narration:**
+> "The full Reonic checklist stays completely native with color-coded blocks and sorted photo slots. On real 30-minute consultations like Mr. Becker's, spoken photo promises trigger a Check Consultant Camera Roll First alert before ever texting the homeowner."
+
+---
+
+## 1:15 – 1:33 | Scene 06 — Step 3: Installer & Customer Analytics (F13 Espresso SVGs)
+
+**Visual:** `Step 3 — Analytics & Handoff` on Mr. Krämer:
+1. **Installer Analytics:** Admin time saved, photo quality pass rate, **`€10,500`** surprise costs caught early + **F13 Espresso** vector bar chart (`€4,000` Asbestos, `€3,500` VDE Cabinet, `€1,200` Bridging Scaffolding, plus `€1,800` R290 safety zone caught via the live voice note).
+2. **Customer Summary:** Plain-language homeowner facts, **F13 Espresso** home energy upgrade journey flowchart, and one-click **Vonage SMS** draft preview.  
+**Narration:**
+> "Step 3 builds three views with F13 Espresso vector diagrams. Installer Analytics catches €10,500 in surprise costs early. Customer Summary generates a jargon-free report, upgrade flowchart, and Vonage SMS."
+
+---
+
+## 1:33 – 1:50 | Scene 07 — Step 3: Final Analysis, OOD Benchmarks & Export Gate
+
+**Visual:** **Final Analysis & Benchmarks** tab: **F13 Espresso** evidence provenance donut chart, **`● ClickStack OTLP Live`** badge, and blueprint evaluation scorecard (**`98.3%`** dev / **`100.0%`** untouched holdout + unseen OOD `Denkmalschutz` & `Fernwärme`). Show the **Export Gate** protecting handoff + instant HTML/PDF report preview.  
+**Narration:**
+> "Final Analysis streams OpenTelemetry to ClickStack and reports 98.3% on dev, and 100% on untouched holdout and unseen heritage and district-heating sites. The export gate protects handoff with instant report previews."
+
+---
+
+## 1:50 – 1:58 | Scene 08 — Closing Impact & Partner Stack
+
+**Visual:** Dark blueprint closing card (`35 → 3 min` · `€10,500 caught early` · `100% Holdout + OOD` · partner stack: Gemini 4, Nano Banana Pro, Gradium STT & TTS, Tavily, Vonage, F13 Espresso, ClickStack).  
+**Narration:**
+> "35 minutes down to 3 — zero guesswork, zero installation surprises. Reonic Site Visit Copilot."

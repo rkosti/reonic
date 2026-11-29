@@ -1,0 +1,154 @@
+{
+  "name": "Reonic Smart Site Visit (8-Question Multi-Modal Checklist)",
+  "type": "h360Offer",
+  "blocks": [
+    {
+      "name": "1. Site Photos & Visual Checks (Gemini Vision)",
+      "textColor": "#ffffff",
+      "backgroundColor": "#059669",
+      "segments": [
+        {
+          "name": "Site Photography & Hardware",
+          "textColor": "#ffffff",
+          "backgroundColor": "#059669",
+          "items": [
+            {
+              "id": "demo-roof-photo",
+              "type": "Image",
+              "title": "Roof surface & scaffolding access photo",
+              "description": "Wide photo of the roof covering and scaffolding side of the building",
+              "parts": [
+                {
+                  "id": "part-roof-main",
+                  "title": "Roof surface & scaffolding view",
+                  "description": "",
+                  "required": true,
+                  "maxAttachments": 5,
+                  "allowedAttachmentType": "Image"
+                }
+              ]
+            },
+            {
+              "id": "demo-cabinet-photo",
+              "type": "Image",
+              "title": "Open electrical meter cabinet photo",
+              "description": "Photo of the open meter cabinet showing fuses and meter bays",
+              "parts": [
+                {
+                  "id": "part-cab-open",
+                  "title": "Open meter cabinet",
+                  "description": "",
+                  "required": true,
+                  "maxAttachments": 5,
+                  "allowedAttachmentType": "Image"
+                }
+              ]
+            },
+            {
+              "id": "demo-hak-photo",
+              "type": "Image",
+              "title": "Service connection box (HAK) photo",
+              "description": "Photo of the utility service connection box (Hausanschlusskasten) showing main fuse rating",
+              "parts": [
+                {
+                  "id": "part-hak-box",
+                  "title": "Service connection box (HAK)",
+                  "description": "",
+                  "required": true,
+                  "maxAttachments": 3,
+                  "allowedAttachmentType": "Image"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. On-Site Customer Speech & Conflict Checks",
+      "textColor": "#ffffff",
+      "backgroundColor": "#2563eb",
+      "segments": [
+        {
+          "name": "Customer Statements Reconciled Against Site Photos",
+          "textColor": "#ffffff",
+          "backgroundColor": "#2563eb",
+          "items": [
+            {
+              "id": "demo-cab-replace",
+              "type": "Radio",
+              "title": "Meter cabinet replacement needed?",
+              "description": "Does the existing electrical meter cabinet need upgrading to VDE-AR-N 4100?",
+              "required": true,
+              "isDropdown": false,
+              "parts": [
+                { "id": "cab-yes", "text": "Yes" },
+                { "id": "cab-no", "text": "No" }
+              ]
+            },
+            {
+              "id": "demo-hot-water",
+              "type": "Checkbox",
+              "title": "How is hot water supplied?",
+              "description": "Current domestic hot water hardware in the building",
+              "parts": [
+                { "id": "hw-tank", "text": "Hot water tank", "required": false },
+                { "id": "hw-inst", "text": "Instantaneous water heater", "required": false },
+                { "id": "hw-solar", "text": "Solar thermal", "required": false }
+              ]
+            },
+            {
+              "id": "demo-timeline",
+              "type": "Radio",
+              "title": "When should the project be carried out?",
+              "description": "Customer target installation timeline",
+              "required": true,
+              "isDropdown": false,
+              "parts": [
+                { "id": "tl-asap", "text": "As soon as possible" },
+                { "id": "tl-2-3m", "text": "In 2-3 months" },
+                { "id": "tl-4-6m", "text": "In 4-6 months" }
+              ]
+            },
+            {
+              "id": "demo-pv-size",
+              "type": "Radio",
+              "title": "Desired PV system size",
+              "description": "Target solar capacity requested by homeowner",
+              "required": true,
+              "isDropdown": false,
+              "parts": [
+                { "id": "pv-small", "text": "Under 7 kWp" },
+                { "id": "pv-mid", "text": "7 to 10 kWp" },
+                { "id": "pv-large", "text": "Over 10 kWp" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Consultant Voice Note Measurement (Gradium STT)",
+      "textColor": "#ffffff",
+      "backgroundColor": "#7c3aed",
+      "segments": [
+        {
+          "name": "Field Voice Measurement",
+          "textColor": "#ffffff",
+          "backgroundColor": "#7c3aed",
+          "items": [
+            {
+              "id": "demo-roof-pitch",
+              "type": "Freetext",
+              "title": "Roof pitch measurement",
+              "description": "Measured roof inclination in degrees from consultant voice note or roof plan",
+              "required": true,
+              "rows": 2,
+              "isSingleLine": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

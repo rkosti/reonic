@@ -32,7 +32,7 @@ from app.pipeline import (
     resolve_item_conflict,
     run_visit_pipeline,
 )
-from app.schemas import ReonicChecklist, VisitState
+from app.schemas import ApiTraceEntry, ReonicChecklist, VisitState
 
 VISITS_DIR = ROOT / "data" / "visits"
 UPLOADS_DIR = ROOT / "data" / "uploads"
@@ -92,7 +92,7 @@ def load_visit_or_404(visit_id: str) -> VisitState:
 
 def list_demo_cases() -> list[dict[str, Any]]:
     cases: list[dict[str, Any]] = []
-    for split in ("dev", "holdout"):
+    for split in ("showcase", "dev", "holdout"):
         sp_dir = DATASET_DIR / split
         if not sp_dir.exists():
             continue
@@ -366,6 +366,22 @@ async def api_add_voice_note(visit_id: str, file: UploadFile = File(...)) -> dic
     return {"visit": state.model_dump(), "transcribed_text": text}
 
 
+@app.post("/api/visits/{visit_id}/voice-note/sample")
+async def api_add_sample_voice_note(visit_id: str) -> dict[str, Any]:
+    """1-click demo helper: run live Gradium STT on data/demo_voice_note.wav and fill the checklist."""
+    wav_path = ROOT / "data" / "demo_voice_note.wav"
+    if not wav_path.exists():
+        raise HTTPException(status_code=404, detail="Sample voice note data/demo_voice_note.wav not found")
+    state = load_visit_or_404(visit_id)
+    cl = get_checklist_or_404(state.checklist_id)
+    text = await transcribe_voice_note_gradium(wav_path.read_bytes(), ext="wav")
+    if not text:
+        raise HTTPException(status_code=400, detail="Gradium STT returned empty transcription")
+    state = await add_email_or_note(state, cl, text=text, source_type="voice_note")
+    save_visit(state)
+    return {"visit": state.model_dump(), "transcribed_text": text}
+
+
 @app.post("/api/visits/{visit_id}/email")
 async def api_add_email(visit_id: str, req: AddTextSourceReq) -> dict[str, Any]:
     state = load_visit_or_404(visit_id)
@@ -393,7 +409,15 @@ def api_verify_2fa(visit_id: str, req: OtpVerifyReq) -> dict[str, Any]:
     state = load_visit_or_404(visit_id)
     if not state.otp_code or req.code.strip() != state.otp_code:
         raise HTTPException(status_code=400, detail="Verification code does not match")
-    state = state.model_copy(update={"arrival_verified": True, "otp_code": None})
+    traces = list(state.api_trace) + [
+        ApiTraceEntry(
+            partner="Vonage SMS",
+            action="Verified 6-digit consultant arrival code",
+            detail=f"Homeowner phone {state.homeowner_phone} confirmed arrival",
+            mapped_to=["Arrival Verified Trust Badge"],
+        )
+    ]
+    state = state.model_copy(update={"arrival_verified": True, "otp_code": None, "api_trace": traces})
     save_visit(state)
     return {"arrival_verified": True, "visit": state.model_dump()}
 
@@ -453,9 +477,8 @@ def api_export_visit_html(
     )
     diagrams: dict[str, str] = {}
     for kind in ("installer", "customer", "final_analysis"):
-        prompt, fallback_svg = build_f13_diagram_spec(kind, state, analytics)
-        diag_path = DIAGRAMS_DIR / f"f13_{visit_id}_{kind}.svg"
-        diagrams[kind] = generate_f13_svg(prompt, fallback_svg, diagram_path=diag_path, allow_live=False)["svg"]
+        _, live_svg = build_f13_diagram_spec(kind, state, analytics)
+        diagrams[kind] = live_svg
 
     html = render_reonic_report_html(cl, state, analytics, diagrams, auto_print=print_pdf)
     headers = {}
@@ -487,26 +510,18 @@ def api_visit_analytics(visit_id: str) -> dict[str, Any]:
 
 @app.get("/api/visits/{visit_id}/diagram/{kind}")
 def api_get_diagram(visit_id: str, kind: Literal["installer", "customer", "final_analysis"]) -> dict[str, Any]:
-    """Serve pre-generated F13 Espresso SVG from disk (zero live API calls)."""
+    """Return crisp, real-time data-driven native SVG chart (0 ms, no external diagram script)."""
     state = load_visit_or_404(visit_id)
     cl = get_checklist_or_404(state.checklist_id)
     analytics = compute_visit_analytics(cl, state, benchmark=_load_benchmark())
-    prompt, fallback_svg = build_f13_diagram_spec(kind, state, analytics)
-    diag_path = DIAGRAMS_DIR / f"f13_{visit_id}_{kind}.svg"
-    res = generate_f13_svg(prompt, fallback_svg, diagram_path=diag_path, allow_live=False)
-    return {"kind": kind, "prompt": prompt, **res}
+    spec_name, live_svg = build_f13_diagram_spec(kind, state, analytics)
+    return {"kind": kind, "prompt": spec_name, "svg": live_svg, "source": "native_live_svg", "cached": True}
 
 
 @app.post("/api/visits/{visit_id}/diagram/{kind}")
 def api_regenerate_diagram(visit_id: str, kind: Literal["installer", "customer", "final_analysis"]) -> dict[str, Any]:
-    """Explicitly regenerate an F13 Espresso SVG (rate-limited <= 2 req/s)."""
-    state = load_visit_or_404(visit_id)
-    cl = get_checklist_or_404(state.checklist_id)
-    analytics = compute_visit_analytics(cl, state, benchmark=_load_benchmark())
-    prompt, fallback_svg = build_f13_diagram_spec(kind, state, analytics)
-    diag_path = DIAGRAMS_DIR / f"f13_{visit_id}_{kind}.svg"
-    res = generate_f13_svg(prompt, fallback_svg, diagram_path=diag_path, allow_live=True, force_refresh=True)
-    return {"kind": kind, "prompt": prompt, **res}
+    """Re-render live data-driven native SVG chart from current visit state."""
+    return api_get_diagram(visit_id, kind)
 
 
 @app.post("/api/visits/{visit_id}/photos/sample/{sample_name}")

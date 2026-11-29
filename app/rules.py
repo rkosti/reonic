@@ -921,109 +921,136 @@ def _esc_svg(text: str) -> str:
 
 
 def build_f13_diagram_spec(kind: str, state: Any, analytics: dict[str, Any]) -> tuple[str, str]:
-    """Return (plain_text_f13_prompt, clean_local_fallback_svg) for installer | customer | final_analysis."""
+    """Generate crisp, live data-driven SVG charts directly from visit state (0 ms, no external diagram script)."""
     if kind == "installer":
         items = analytics["installer"]["blocker_cost_items"] or [
-            {"label": "Standard Site Prep", "eur": 500},
-            {"label": "Re-Visit Avoided", "eur": 350},
+            {"label": "Standard Site Prep", "eur": 500, "level": "low"},
+            {"label": "Return Visit Avoided", "eur": 350, "level": "low"},
         ]
-        summary_str = ", ".join(f"{b['label']} {b['eur']} EUR" for b in items[:5])
-        prompt = (
-            f"clean minimalist horizontal bar chart of avoided installation-day surprise costs in EUR: "
-            f"{summary_str}, modern emerald green and amber flat vector style on white background, crisp dark labels"
-        )
+        total_eur = sum(b["eur"] for b in items)
         max_v = max((b["eur"] for b in items), default=1000) or 1000
+        rows_h = max(250, 96 + len(items[:5]) * 46)
         bars = []
         for idx, b in enumerate(items[:5]):
-            y = 58 + idx * 42
-            w = max(40, int((b["eur"] / max_v) * 290))
-            col = "#dc2626" if b.get("level") == "high" else "#d97706"
+            y = 76 + idx * 46
+            w = max(56, int((b["eur"] / max_v) * 260))
+            is_hi = b.get("level") == "high"
+            col = "#dc2626" if is_hi else "#d97706" if b.get("level") == "medium" else "#059669"
+            bg = "#fef2f2" if is_hi else "#fffbeb" if b.get("level") == "medium" else "#ecfdf5"
+            tag = "HIGH" if is_hi else "MED" if b.get("level") == "medium" else "INFO"
             bars.append(
-                f'<text x="20" y="{y+18}" font-family="system-ui,sans-serif" font-size="13" fill="#1e293b">{_esc_svg(b["label"])}</text>'
-                f'<rect x="230" y="{y+3}" width="{w}" height="22" rx="6" fill="{col}" opacity="0.88"/>'
-                f'<text x="{238+w}" y="{y+19}" font-family="system-ui,sans-serif" font-size="13" font-weight="600" fill="#0f172a">€{b["eur"]:,}</text>'
+                f'<rect x="18" y="{y-4}" width="584" height="36" rx="9" fill="{bg}" opacity="0.65"/>'
+                f'<text x="30" y="{y+18}" font-family="Inter,system-ui,sans-serif" font-size="13" font-weight="600" fill="#0f172a">{_esc_svg(b["label"])}</text>'
+                f'<rect x="242" y="{y+4}" width="260" height="18" rx="9" fill="#e2e8f0"/>'
+                f'<rect x="242" y="{y+4}" width="{w}" height="18" rx="9" fill="{col}"/>'
+                f'<text x="514" y="{y+18}" font-family="Inter,system-ui,sans-serif" font-size="13" font-weight="700" fill="#0f172a">€{b["eur"]:,}</text>'
+                f'<text x="572" y="{y+17}" font-family="Inter,system-ui,sans-serif" font-size="10" font-weight="700" fill="{col}">{tag}</text>'
             )
-        fallback = (
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 280" width="600" height="280">'
-            '<rect width="600" height="280" rx="14" fill="#ffffff"/>'
-            '<text x="20" y="32" font-family="system-ui,sans-serif" font-size="15" font-weight="700" fill="#0f172a">'
-            'Estimated Installation-Day Surprise Costs Caught Early</text>'
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 {rows_h}" width="620" height="{rows_h}">'
+            f'<rect width="620" height="{rows_h}" rx="14" fill="#ffffff"/>'
+            '<text x="20" y="32" font-family="Inter,system-ui,sans-serif" font-size="15" font-weight="700" fill="#0f172a">'
+            'Avoided Installation-Day Cost Surprises</text>'
+            '<text x="20" y="52" font-family="Inter,system-ui,sans-serif" font-size="12" fill="#64748b">'
+            'Live risk valuation from Gemini Vision + Deterministic Hazard Engine</text>'
+            f'<rect x="466" y="14" width="136" height="34" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>'
+            f'<text x="534" y="36" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="15" font-weight="800" fill="#047857">€{total_eur:,} saved</text>'
             + "".join(bars)
             + "</svg>"
         )
-        return prompt, fallback
+        return "native_installer_risk_bars", svg
 
     if kind == "customer":
-        has_flag = len(analytics["customer"]["transparent_findings"]) > 0
-        prompt = (
-            "clean friendly flowchart of a residential home solar and heat pump upgrade journey with 4 connected steps: "
-            "1 Roof & Site Assessment, 2 Meter Cabinet & Grid Check, 3 Tailored Energy Proposal, 4 Clean Installation Day, "
-            "modern mint green and teal flat vector diagram on white background with simple icons and arrows"
-        )
-        step_note = "Safety Check" if has_flag else "Grid Ready"
-        fallback = (
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" width="640" height="220">'
-            '<rect width="640" height="220" rx="14" fill="#ffffff"/>'
-            '<text x="24" y="34" font-family="system-ui,sans-serif" font-size="15" font-weight="700" fill="#0f172a">'
-            'Your Home Energy Upgrade Journey</text>'
-            '<g font-family="system-ui,sans-serif" text-anchor="middle">'
-            '<rect x="24" y="68" width="128" height="92" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>'
-            '<text x="88" y="108" font-size="13" font-weight="700" fill="#065f46">1. Site Visit</text>'
-            '<text x="88" y="128" font-size="11" fill="#047857">Photos &amp; Notes</text>'
-            '<path d="M156 114 L182 114" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>'
-            '<rect x="184" y="68" width="128" height="92" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>'
-            f'<text x="248" y="108" font-size="13" font-weight="700" fill="#1e40af">2. {step_note}</text>'
-            '<text x="248" y="128" font-size="11" fill="#1d4ed8">Meter &amp; Roof</text>'
-            '<path d="M316 114 L342 114" stroke="#64748b" stroke-width="2"/>'
-            '<rect x="344" y="68" width="128" height="92" rx="12" fill="#fefce8" stroke="#eab308" stroke-width="1.5"/>'
-            '<text x="408" y="108" font-size="13" font-weight="700" fill="#854d0e">3. Proposal</text>'
-            '<text x="408" y="128" font-size="11" fill="#a16207">Fixed Quote</text>'
-            '<path d="M476 114 L502 114" stroke="#64748b" stroke-width="2"/>'
-            '<rect x="504" y="68" width="112" height="92" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>'
-            '<text x="560" y="108" font-size="13" font-weight="700" fill="#064e3b">4. Install</text>'
-            '<text x="560" y="128" font-size="11" fill="#047857">Zero Surprises</text>'
+        flags_ids = {f.rule_id for f in state.flags}
+        roof_sub = "Safety Check (TRGS 519)" if "possible_asbestos" in flags_ids else "Roof Verified"
+        cab_sub = "VDE 4100 Upgrade" if "meter_cabinet_replacement" in flags_ids else "Grid Ready"
+        hw_sub = "Fixed Offer & Sizing"
+        inst_sub = "Zero Surprises"
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 236" width="660" height="236">'
+            '<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+            '<path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/></marker></defs>'
+            '<rect width="660" height="236" rx="14" fill="#ffffff"/>'
+            '<text x="22" y="32" font-family="Inter,system-ui,sans-serif" font-size="15" font-weight="700" fill="#0f172a">'
+            'Your Home Energy Upgrade Roadmap</text>'
+            '<text x="22" y="51" font-family="Inter,system-ui,sans-serif" font-size="12" fill="#64748b">'
+            'Tailored automatically from your site visit photos, conversation, and voice measurements</text>'
+            '<g font-family="Inter,system-ui,sans-serif" text-anchor="middle">'
+            '<rect x="20" y="76" width="138" height="122" rx="14" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/>'
+            '<circle cx="89" cy="106" r="16" fill="#059669"/><text x="89" y="111" font-size="13" font-weight="700" fill="#fff">1</text>'
+            '<text x="89" y="144" font-size="13" font-weight="700" fill="#065f46">Roof &amp; Solar</text>'
+            f'<text x="89" y="164" font-size="10.5" font-weight="600" fill="#047857">{_esc_svg(roof_sub)}</text>'
+            '<text x="89" y="182" font-size="10" fill="#64748b">Gemini Vision</text>'
+            '<line x1="160" y1="137" x2="180" y2="137" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr)"/>'
+            '<rect x="184" y="76" width="138" height="122" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6"/>'
+            '<circle cx="253" cy="106" r="16" fill="#2563eb"/><text x="253" y="111" font-size="13" font-weight="700" fill="#fff">2</text>'
+            '<text x="253" y="144" font-size="13" font-weight="700" fill="#1e3a8a">Meter &amp; Grid</text>'
+            f'<text x="253" y="164" font-size="10.5" font-weight="600" fill="#1d4ed8">{_esc_svg(cab_sub)}</text>'
+            '<text x="253" y="182" font-size="10" fill="#64748b">Tavily Compliance</text>'
+            '<line x1="324" y1="137" x2="344" y2="137" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr)"/>'
+            '<rect x="348" y="76" width="138" height="122" rx="14" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.6"/>'
+            '<circle cx="417" cy="106" r="16" fill="#7c3aed"/><text x="417" y="111" font-size="13" font-weight="700" fill="#fff">3</text>'
+            '<text x="417" y="144" font-size="13" font-weight="700" fill="#4c1d95">Proposal</text>'
+            f'<text x="417" y="164" font-size="10.5" font-weight="600" fill="#6d28d9">{_esc_svg(hw_sub)}</text>'
+            '<text x="417" y="182" font-size="10" fill="#64748b">Speech + Voice</text>'
+            '<line x1="488" y1="137" x2="508" y2="137" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr)"/>'
+            '<rect x="512" y="76" width="128" height="122" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>'
+            '<circle cx="576" cy="106" r="16" fill="#047857"/><text x="576" y="111" font-size="13" font-weight="700" fill="#fff">✓</text>'
+            '<text x="576" y="144" font-size="13" font-weight="700" fill="#064e3b">Install Day</text>'
+            f'<text x="576" y="164" font-size="10.5" font-weight="600" fill="#047857">{_esc_svg(inst_sub)}</text>'
+            '<text x="576" y="182" font-size="10" fill="#64748b">Reonic Certified</text>'
             '</g></svg>'
         )
-        return prompt, fallback
+        return "native_customer_roadmap", svg
 
-    # final_analysis
+    # final_analysis — true proportional multi-segment SVG Donut Chart
     sb = analytics["final_analysis"]["source_breakdown"]
-    prompt = (
-        f"clean minimalist donut chart of checklist evidence sources: "
-        f"Site Photos {sb['photo']}, Meeting Transcript {sb['transcript']}, "
-        f"Voice and Email {sb['voice_or_email']}, Human Confirmed {sb['human']}, Missing {sb['missing']}, "
-        f"modern teal blue emerald amber slate flat vector style on white background with clear legend"
-    )
     entries = [
-        ("Site Photos", sb["photo"], "#059669"),
-        ("Transcript", sb["transcript"], "#2563eb"),
-        ("Voice / Email", sb["voice_or_email"], "#7c3aed"),
+        ("Gemini Vision (Photos)", sb["photo"], "#059669"),
+        ("Customer Speech", sb["transcript"], "#2563eb"),
+        ("Gradium STT / Email", sb["voice_or_email"], "#7c3aed"),
         ("Human Confirmed", sb["human"], "#0ea5e9"),
         ("Missing", sb["missing"], "#cbd5e1"),
     ]
     total = max(sum(v for _, v, _ in entries), 1)
+    r = 72.0
+    circ = 2.0 * 3.14159265 * r
+    arcs = []
+    offset_acc = 0.0
+    for _, val, col in entries:
+        if val <= 0:
+            continue
+        seg_len = (val / total) * circ
+        arcs.append(
+            f'<circle cx="145" cy="145" r="{r:.0f}" fill="none" stroke="{col}" stroke-width="26" '
+            f'stroke-dasharray="{seg_len:.2f} {circ - seg_len:.2f}" '
+            f'stroke-dashoffset="{-offset_acc:.2f}" transform="rotate(-90 145 145)"/>'
+        )
+        offset_acc += seg_len
+
     legend = []
     for idx, (lbl, val, col) in enumerate(entries):
-        y = 72 + idx * 34
+        y = 78 + idx * 32
         pct = round((val / total) * 100)
         legend.append(
-            f'<rect x="310" y="{y-11}" width="14" height="14" rx="4" fill="{col}"/>'
-            f'<text x="334" y="{y}" font-family="system-ui,sans-serif" font-size="13" fill="#1e293b">{lbl}: {val} ({pct}%)</text>'
+            f'<rect x="285" y="{y-11}" width="14" height="14" rx="4" fill="{col}"/>'
+            f'<text x="308" y="{y}" font-family="Inter,system-ui,sans-serif" font-size="13" font-weight="600" fill="#1e293b">{_esc_svg(lbl)}</text>'
+            f'<text x="536" y="{y}" text-anchor="end" font-family="Inter,system-ui,sans-serif" font-size="13" font-weight="700" fill="#0f172a">{val} ({pct}%)</text>'
         )
-    fallback = (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="560" height="250">'
-        '<rect width="560" height="250" rx="14" fill="#ffffff"/>'
-        '<text x="24" y="34" font-family="system-ui,sans-serif" font-size="15" font-weight="700" fill="#0f172a">'
-        'Checklist Evidence Provenance</text>'
-        '<circle cx="150" cy="140" r="72" fill="none" stroke="#e2e8f0" stroke-width="26"/>'
-        '<circle cx="150" cy="140" r="72" fill="none" stroke="#059669" stroke-width="26" stroke-dasharray="220 260" transform="rotate(-90 150 140)"/>'
-        '<circle cx="150" cy="140" r="72" fill="none" stroke="#2563eb" stroke-width="26" stroke-dasharray="110 370" transform="rotate(80 150 140)"/>'
-        f'<text x="150" y="136" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#0f172a">{analytics["final_analysis"]["avg_confidence_pct"]}%</text>'
-        '<text x="150" y="156" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#64748b">avg confidence</text>'
+    filled_pct = round(((total - sb["missing"]) / total) * 100)
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 256" width="560" height="256">'
+        '<rect width="560" height="256" rx="14" fill="#ffffff"/>'
+        '<text x="22" y="32" font-family="Inter,system-ui,sans-serif" font-size="15" font-weight="700" fill="#0f172a">'
+        'Live Evidence Provenance by AI Partner</text>'
+        f'<circle cx="145" cy="145" r="{r:.0f}" fill="none" stroke="#f1f5f9" stroke-width="26"/>'
+        + "".join(arcs)
+        + f'<text x="145" y="141" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="26" font-weight="800" fill="#0f172a">{filled_pct}%</text>'
+        + '<text x="145" y="161" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="11" font-weight="600" fill="#64748b">evidence backed</text>'
         + "".join(legend)
         + "</svg>"
     )
-    return prompt, fallback
+    return "native_evidence_donut", svg
 
 
 def render_reonic_report_html(
@@ -1093,9 +1120,9 @@ def render_reonic_report_html(
 
     diag_cards = []
     for key, title in (
-        ("installer", "Installer — Surprise Costs Caught Early (F13 Espresso)"),
-        ("customer", "Customer — Home Energy Upgrade Journey (F13 Espresso)"),
-        ("final_analysis", "Final Analysis — Evidence Provenance (F13 Espresso)"),
+        ("installer", "Installer — Avoided Installation-Day Cost Surprises"),
+        ("customer", "Customer — Home Energy Upgrade Roadmap"),
+        ("final_analysis", "Final Analysis — Live AI Partner Evidence Provenance"),
     ):
         if diagrams.get(key):
             diag_cards.append(f'<div class="svg-card"><h3>{title}</h3>{diagrams[key]}</div>')
@@ -1159,7 +1186,7 @@ def render_reonic_report_html(
     {flags_html}
 
     <section>
-      <h2>Visual Analytics (F13 Espresso Vector Diagrams)</h2>
+      <h2>Live Visual Analytics</h2>
       <div class="svg-grid">{''.join(diag_cards)}</div>
     </section>
 

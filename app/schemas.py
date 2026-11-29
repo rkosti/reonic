@@ -271,6 +271,14 @@ class ExportGate(BaseModel):
     pending_signatures: list[str] = Field(default_factory=list)
 
 
+class ApiTraceEntry(BaseModel):
+    partner: str  # "Gemini Vision" | "Gemini Reasoning" | "Gradium STT" | "Tavily Search" | "Vonage SMS" | "ClickStack OTLP"
+    action: str
+    detail: str = ""
+    mapped_to: list[str] = Field(default_factory=list)
+    status: Literal["ok", "warning"] = "ok"
+
+
 class VisitState(BaseModel):
     visit_id: str
     title: str = "Site Visit"
@@ -287,4 +295,5 @@ class VisitState(BaseModel):
     items: dict[str, FilledItem] = Field(default_factory=dict)
     visible_item_ids: list[str] = Field(default_factory=list)
     flags: list[Flag] = Field(default_factory=list)
+    api_trace: list[ApiTraceEntry] = Field(default_factory=list)
     export_gate: ExportGate = Field(default_factory=lambda: ExportGate(ready=False))

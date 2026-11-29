@@ -16,6 +16,7 @@ from app.integrations import (
 )
 from app.rules import check_export_gate, evaluate_hazards, reconcile_checklist
 from app.schemas import (
+    ApiTraceEntry,
     ChecklistItem,
     EvidenceRef,
     FilledItem,
@@ -138,6 +139,63 @@ async def run_visit_pipeline(
     state = state.model_copy(update={"photo_observations": merged_obs, "stage2": stage2})
     state = _recompute_deterministic(state, checklist)
     state = await _enrich_high_flags(state, tavily_fn)
+
+    # Build clean live Partner API Trace so the UI shows exactly which API filled which field
+    traces: list[ApiTraceEntry] = []
+    photo_targets = list(
+        dict.fromkeys(
+            state.items[iid].title
+            for iid, fi in state.items.items()
+            if any(e.type == "photo" for e in fi.evidence)
+        )
+    )
+    if state.photo_map:
+        cues = sorted({c for obs in merged_obs.values() for c in obs.hazard_cues})
+        cue_str = f" · Flagged cues: {', '.join(c.replace('_', ' ') for c in cues[:3])}" if cues else ""
+        traces.append(
+            ApiTraceEntry(
+                partner="Gemini Vision",
+                action=f"Analyzed {len(state.photo_map)} site photo(s) -> sorted slots & extracted visual facts",
+                detail=f"Mapped visual evidence to {len(photo_targets)} checklist field(s){cue_str}",
+                mapped_to=photo_targets[:5],
+            )
+        )
+    speech_targets = list(
+        dict.fromkeys(
+            state.items[iid].title
+            for iid, fi in state.items.items()
+            if any(e.type == "transcript" for e in fi.evidence)
+        )
+    )
+    if state.transcript.segments:
+        conf_n = sum(1 for fi in state.items.values() if fi.status == "conflict")
+        traces.append(
+            ApiTraceEntry(
+                partner="Gemini Reasoning",
+                action=f"Parsed {len(state.transcript.segments)} customer speech segments",
+                detail=f"Reconciled against site photos · Caught {conf_n} conflict(s) & {len(stage2.photo_promises)} spoken photo promise(s)",
+                mapped_to=speech_targets[:5],
+            )
+        )
+    tavily_flags = [f for f in state.flags if f.citation_url]
+    if tavily_flags:
+        traces.append(
+            ApiTraceEntry(
+                partner="Tavily Search",
+                action=f"Verified live regulatory rules for {len(tavily_flags)} high-risk hazard(s)",
+                detail="; ".join(f"{f.rule_id.replace('_', ' ')} -> {f.citation_title or 'Official source'}" for f in tavily_flags[:3]),
+                mapped_to=[f.rule_id.replace("_", " ").title() for f in tavily_flags[:4]],
+            )
+        )
+    traces.append(
+        ApiTraceEntry(
+            partner="ClickStack OTLP",
+            action="Exported OpenTelemetry span for visit reconciliation",
+            detail=f"Duration {round((time.perf_counter() - t0) * 1000.0, 1)} ms · Export gate ready={state.export_gate.ready}",
+            mapped_to=["Final Analysis Telemetry"],
+        )
+    )
+    state = state.model_copy(update={"api_trace": traces})
     record_visit_telemetry(state, (time.perf_counter() - t0) * 1000.0)
     return state
 
@@ -231,7 +289,24 @@ async def add_photo_incremental(
 
     state = state.model_copy(update={"photo_map": new_map, "photo_observations": new_obs})
     state = _recompute_deterministic(state, checklist)
-    return await _enrich_high_flags(state, tavily_fn)
+    state = await _enrich_high_flags(state, tavily_fn)
+    matched_titles = list(
+        dict.fromkeys(
+            state.items[m.item_id].title
+            for m in obs.slot_matches
+            if m.item_id in state.items
+        )
+    )
+    clean_name = photo_path.name.split("_", 1)[-1] if "_" in photo_path.name and len(photo_path.name.split("_", 1)[0]) == 6 else photo_path.name
+    new_trace = list(state.api_trace) + [
+        ApiTraceEntry(
+            partner="Gemini Vision",
+            action=f"Analyzed live site photo ({clean_name})",
+            detail=obs.summary or "Sorted into checklist slot & checked photo quality",
+            mapped_to=matched_titles or ["Site Photography"],
+        )
+    ]
+    return state.model_copy(update={"api_trace": new_trace})
 
 
 async def add_email_or_note(
@@ -242,6 +317,7 @@ async def add_email_or_note(
     *,
     claims_fn: ClaimsFn = extract_claims_gemini,
 ) -> VisitState:
+    before_vals = {iid: fi.value for iid, fi in state.items.items()}
     last_t = state.transcript.segments[-1].timeSeconds if state.transcript.segments else 0.0
     speaker = "Consultant (Voice Note)" if source_type == "voice_note" else "Homeowner (Email)"
     new_seg = TranscriptSegment(
@@ -255,8 +331,33 @@ async def add_email_or_note(
         segments=list(state.transcript.segments) + [new_seg],
     )
     stage2 = await claims_fn(new_tr, checklist)
+    # Propagate exact source_type from referenced transcript segments (e.g. voice_note / email)
+    patched_claims = []
+    for cl in stage2.claims:
+        if 0 <= cl.segment_index < len(new_tr.segments):
+            seg_st = new_tr.segments[cl.segment_index].source_type
+            if seg_st != cl.source_type:
+                cl = cl.model_copy(update={"source_type": seg_st})
+        patched_claims.append(cl)
+    stage2 = stage2.model_copy(update={"claims": patched_claims})
     state = state.model_copy(update={"transcript": new_tr, "stage2": stage2})
-    return _recompute_deterministic(state, checklist)
+    state = _recompute_deterministic(state, checklist)
+    updated_titles = [
+        fi.title
+        for iid, fi in state.items.items()
+        if fi.value != before_vals.get(iid) or any(e.type == source_type for e in fi.evidence)
+    ]
+    partner = "Gradium STT" if source_type == "voice_note" else "Gemini Reasoning"
+    action = "Transcribed audio voice note & extracted field values" if source_type == "voice_note" else "Extracted facts from homeowner email"
+    new_trace = list(state.api_trace) + [
+        ApiTraceEntry(
+            partner=partner,
+            action=action,
+            detail=f"\"{text.strip()[:110]}\"",
+            mapped_to=updated_titles[:4] or ["Checklist Notes"],
+        )
+    ]
+    return state.model_copy(update={"api_trace": new_trace})
 
 
 def build_missing_sms_draft(state: VisitState, checklist: ReonicChecklist) -> str:
