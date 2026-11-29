@@ -164,17 +164,19 @@ async def _new_recording_context(browser: Browser, with_cursor: bool = True, is_
             viewport=CARD_VIEWPORT,
             device_scale_factor=1,
             record_video_dir=str(CLIPS_DIR),
-            record_video_size=VIDEO_SIZE,
+            record_video_size=CARD_VIEWPORT,
             accept_downloads=True,
         )
     else:
+        # Match viewport & record_video_size 1:1 (540x960 @ DPR=1) so Chromium fills 100% edge-to-edge
+        # with zero gray quadrants; FFmpeg Lanczos-scales 2x cleanly to full 1080x1920 portrait!
         ctx = await browser.new_context(
             viewport=MOBILE_VIEWPORT,
-            device_scale_factor=2,
+            device_scale_factor=1,
             is_mobile=True,
             has_touch=True,
             record_video_dir=str(CLIPS_DIR),
-            record_video_size=VIDEO_SIZE,
+            record_video_size=MOBILE_VIEWPORT,
             accept_downloads=True,
         )
     if with_cursor:

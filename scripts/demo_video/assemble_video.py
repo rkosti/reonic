@@ -44,7 +44,7 @@ def _extract_segment(
 ) -> None:
     vf = (
         "fps=30,"
-        "scale=1080:1920:force_original_aspect_ratio=decrease,"
+        "scale=1080:1920:flags=lanczos:force_original_aspect_ratio=decrease,"
         "pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=#0f172a,"
         "tpad=stop_mode=clone:stop_duration=2,"
         "setsar=1"
