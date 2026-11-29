@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reonic Site Visit Copilot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#059669" />
+  <title>Reonic Field Copilot</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f6f8fa;
+      --bg: #f1f5f9;
       --surface: #ffffff;
       --surface-soft: #f8fafc;
       --border: #e2e8f0;
@@ -26,36 +27,45 @@
       --amber-soft: #fffbeb;
       --red: #dc2626;
       --red-soft: #fef2f2;
-      --radius: 14px;
-      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.04);
+      --radius: 16px;
+      --touch: 48px;
+      --nav-h: 68px;
     }
-    * { box-sizing: border-box; }
-    body {
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
       margin: 0;
+      padding: 0;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--ink);
       -webkit-font-smoothing: antialiased;
-      padding-bottom: 92px;
+      overflow-x: hidden;
+    }
+    body {
+      padding-bottom: calc(var(--nav-h) + 28px + env(safe-area-inset-bottom, 0px));
     }
 
-    /* Top bar */
-    header {
+    /* Phone-first single-column shell */
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      background: var(--bg);
+    }
+
+    /* Compact sticky top app bar */
+    .topbar {
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-    }
-    .header-inner {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 14px 24px;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 10px;
     }
     .brand {
       display: flex;
@@ -66,118 +76,77 @@
       letter-spacing: -0.02em;
     }
     .brand-dot {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
       background: linear-gradient(135deg, #059669, #10b981);
       color: #fff;
       display: grid;
       place-items: center;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 800;
+      flex-shrink: 0;
     }
-
-    /* Strict linear wizard stepper (status indicator only, non-clickable) */
-    .stepper {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .step-pill {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 13px;
+    .visit-pill {
+      font-size: 11px;
       font-weight: 600;
-      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 999px;
       background: var(--surface-soft);
       border: 1px solid var(--border);
-      user-select: none;
-    }
-    .step-pill .num {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font-size: 11px;
-      background: var(--border);
       color: var(--ink-2);
+      max-width: 175px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .step-pill.active {
-      background: var(--brand-soft);
-      border-color: #a7f3d0;
-      color: var(--brand-dark);
-    }
-    .step-pill.active .num {
-      background: var(--brand);
-      color: #fff;
-    }
-    .step-pill.done {
-      color: var(--ink-2);
-      border-color: #a7f3d0;
-    }
-    .step-pill.done .num {
-      background: #10b981;
-      color: #fff;
-    }
-    .step-sep { color: var(--border-strong); font-size: 12px; }
 
-    /* Main layout */
     main {
-      max-width: 1120px;
-      margin: 28px auto;
-      padding: 0 24px;
+      padding: 16px;
     }
-    .step-view { display: none; animation: fadeIn 0.18s ease-out; }
-    .step-view.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .view { display: none; animation: fadeUp 0.16s ease-out; }
+    .view.active { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-    .hero {
-      margin-bottom: 24px;
-    }
-    .hero h1 {
+    h1 {
       margin: 0 0 6px;
-      font-size: 26px;
-      letter-spacing: -0.03em;
-      font-weight: 700;
+      font-size: 22px;
+      line-height: 1.25;
+      letter-spacing: -0.025em;
     }
-    .hero p {
-      margin: 0;
+    .sub {
+      margin: 0 0 16px;
+      font-size: 14px;
       color: var(--muted);
-      font-size: 15px;
+      line-height: 1.45;
+    }
+    .section-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 20px 0 10px;
     }
 
-    /* Cards & grids */
+    /* Cards */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 20px;
-    }
-    .scenario-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     .scenario-card {
       background: var(--surface);
       border: 2px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
       cursor: pointer;
-      transition: all 0.15s ease;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .scenario-card:hover {
-      border-color: #94a3b8;
-      transform: translateY(-1px);
+      min-height: 84px;
+      transition: border-color 0.14s ease, background 0.14s ease;
     }
     .scenario-card.selected {
       border-color: var(--brand);
@@ -189,35 +158,38 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      margin-bottom: 6px;
     }
     .scenario-title { font-weight: 700; font-size: 15px; }
-    .scenario-desc { font-size: 13px; color: var(--ink-2); line-height: 1.45; margin: 0; }
-    .scenario-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .scenario-desc { font-size: 13px; color: var(--ink-2); line-height: 1.45; margin: 0 0 8px; }
 
-    /* Pills & buttons */
+    /* Badges */
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 9px;
+      gap: 4px;
+      padding: 4px 10px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
       background: var(--surface-soft);
       border: 1px solid var(--border);
       color: var(--ink-2);
+      white-space: nowrap;
     }
     .badge.green { background: var(--brand-soft); border-color: #a7f3d0; color: var(--brand-dark); }
     .badge.amber { background: var(--amber-soft); border-color: #fde68a; color: #92400e; }
     .badge.red { background: var(--red-soft); border-color: #fecaca; color: #991b1b; }
     .badge.blue { background: var(--blue-soft); border-color: #bfdbfe; color: #1d4ed8; }
 
+    /* 48px Touch-Friendly Controls */
     button, .btn {
       font-family: inherit;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
-      border-radius: 10px;
-      padding: 9px 16px;
+      min-height: var(--touch);
+      padding: 0 16px;
+      border-radius: 12px;
       border: 1px solid var(--border-strong);
       background: var(--surface);
       color: var(--ink);
@@ -225,536 +197,505 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      transition: all 0.12s ease;
+      gap: 8px;
+      text-decoration: none;
+      transition: transform 0.08s ease, background 0.12s ease;
     }
-    button:hover:not(:disabled) { background: var(--surface-soft); border-color: #94a3b8; }
-    button:disabled { opacity: 0.48; cursor: not-allowed; }
-    .btn-primary {
-      background: var(--brand);
-      border-color: var(--brand);
-      color: #fff;
-    }
-    .btn-primary:hover:not(:disabled) { background: var(--brand-dark); border-color: var(--brand-dark); }
-    .btn-blue {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #fff;
-    }
-    .btn-blue:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
-    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
-
-    /* Intake extras */
-    .intake-bar {
+    button:active:not(:disabled), .btn:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--brand-dark); }
+    .btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-block { width: 100%; }
+    .btn-row {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
       flex-wrap: wrap;
-      gap: 14px;
-      margin-top: 18px;
+      gap: 8px;
+      margin-top: 10px;
     }
-    details.subtle-box {
-      margin-top: 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 16px;
-    }
-    details.subtle-box summary {
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink-2);
-    }
-    .inline-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .btn-row > * { flex: 1 1 auto; }
+
     input[type="text"], textarea, select {
       font-family: inherit;
-      font-size: 13px;
-      padding: 8px 11px;
+      font-size: 16px; /* prevents iOS zoom on focus */
+      min-height: var(--touch);
+      padding: 10px 12px;
       border: 1px solid var(--border-strong);
-      border-radius: 8px;
+      border-radius: 12px;
       background: #fff;
       color: var(--ink);
+      width: 100%;
     }
+    textarea { min-height: 76px; }
 
-    /* Step 2 Summary & Sub-tabs */
-    .kpi-row {
+    /* 2x2 Mobile KPI Grid */
+    .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
     }
-    .kpi-card {
+    .kpi {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
+      border-radius: 14px;
+      padding: 12px 14px;
     }
-    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 500; }
-    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
-    .kpi-val.green { color: var(--brand); }
-    .kpi-val.amber { color: var(--amber); }
-    .kpi-val.red { color: var(--red); }
+    .kpi .k { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .kpi .v { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .kpi .v.green { color: var(--brand); }
+    .kpi .v.amber { color: var(--amber); }
+    .kpi .v.red { color: var(--red); }
 
-    .tab-bar {
+    /* Segmented control (swipeable!) */
+    .segmented {
       display: flex;
-      gap: 6px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 18px;
+      background: #e2e8f0;
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 14px;
     }
-    .tab-btn {
+    .seg-btn {
+      flex: 1;
+      min-height: 44px;
       border: none;
-      border-bottom: 2px solid transparent;
-      border-radius: 8px 8px 0 0;
+      border-radius: 10px;
       background: transparent;
-      padding: 10px 16px;
-      font-size: 14px;
+      color: var(--ink-2);
+      font-size: 13px;
       font-weight: 600;
-      color: var(--muted);
+      padding: 0 8px;
     }
-    .tab-btn:hover { background: var(--surface-soft); color: var(--ink); }
-    .tab-btn.active {
-      color: var(--brand-dark);
-      border-bottom-color: var(--brand);
+    .seg-btn.active {
       background: var(--surface);
+      color: var(--brand-dark);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+    .swipe-hint {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin: -6px 0 12px;
     }
 
-    /* Action queue cards */
-    .section-title {
-      font-size: 13px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      font-weight: 700;
-      margin: 18px 0 10px;
-    }
+    /* Action cards */
     .action-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-left: 4px solid var(--amber);
-      border-radius: 12px;
-      padding: 16px;
+      border-radius: var(--radius);
+      padding: 15px;
       margin-bottom: 12px;
-      box-shadow: var(--shadow);
     }
-    .action-card.missing { border-left-color: var(--blue); }
     .action-card.hazard { border-left-color: var(--red); background: #fffafa; }
-    .action-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-    .action-title { font-weight: 700; font-size: 15px; }
-    .compare-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin: 10px 0 12px;
-    }
-    .compare-box {
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
-    .compare-box .lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
-    .compare-box .val { font-size: 14px; font-weight: 600; color: var(--ink); }
-
-    /* Quick capture strip */
-    .capture-strip {
-      background: var(--surface);
-      border: 1px dashed var(--border-strong);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    .capture-strip strong { font-size: 13px; }
-
-    /* Full checklist blocks */
-    .cl-block {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      margin-bottom: 16px;
-      overflow: hidden;
-    }
-    .cl-block-head {
-      padding: 12px 16px;
-      font-weight: 700;
-      font-size: 14px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--surface-soft);
-    }
-    .cl-color { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-    .cl-row {
-      padding: 12px 16px;
-      border-bottom: 1px solid #f1f5f9;
+    .action-card.hazard.ack { border-left-color: var(--brand); background: #f0fdf4; }
+    .action-card.missing { border-left-color: var(--blue); }
+    .card-head {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 16px;
+      gap: 8px;
+      margin-bottom: 8px;
     }
-    .cl-row:last-child { border-bottom: none; }
-    .cl-item-title { font-weight: 600; font-size: 13px; }
-    .cl-item-val { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
-    .cl-thumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-    .cl-thumbs img {
-      width: 56px; height: 42px; object-fit: cover; border-radius: 6px;
-      border: 1px solid var(--border); cursor: pointer;
-    }
-    .ev-chip {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--blue-soft);
-      color: var(--blue);
-      border: 1px solid #bfdbfe;
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    /* Step 3 Analytics + F13 Diagram container */
-    .analytics-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 18px;
-      align-items: start;
-    }
-    .svg-frame {
-      background: #ffffff;
+    .card-title { font-weight: 700; font-size: 15px; line-height: 1.3; }
+    .compare-box {
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .compare-box .lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .compare-box .val { font-size: 14px; font-weight: 600; margin-top: 2px; }
+
+    /* Full checklist mobile rows */
+    .cl-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
       overflow: hidden;
     }
-    .svg-frame svg {
+    .cl-block-head {
+      padding: 12px 14px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cl-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .cl-item {
+      padding: 12px 14px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .cl-item:last-child { border-bottom: none; }
+    .cl-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .cl-thumbs img {
+      width: 68px; height: 52px; object-fit: cover; border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* F13 SVG Frame */
+    .svg-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .svg-card svg {
       width: 100%;
       height: auto;
       display: block;
-      max-height: 360px;
+      max-height: 300px;
     }
-    .svg-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .fact-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin: 12px 0;
-    }
+
+    /* Fact list & benchmark table */
     .fact-item {
       background: var(--surface-soft);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 10px 12px;
+      margin-bottom: 8px;
     }
     .fact-item .k { font-size: 11px; color: var(--muted); font-weight: 600; }
     .fact-item .v { font-size: 14px; font-weight: 700; margin-top: 2px; }
-
-    .bench-table {
+    table.bench {
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
-      margin-top: 10px;
     }
-    .bench-table th, .bench-table td {
-      padding: 9px 10px;
+    table.bench th, table.bench td {
+      padding: 9px 6px;
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
-    .bench-table th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    table.bench th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
 
-    /* Slide-over Evidence Drawer */
-    .drawer-backdrop {
+    /* Bottom Sheet Evidence Drawer */
+    .sheet-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.35);
-      z-index: 50;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 60;
       display: none;
-      justify-content: flex-end;
+      align-items: flex-end;
+      justify-content: center;
     }
-    .drawer-backdrop.open { display: flex; }
-    .drawer {
-      width: min(440px, 94vw);
-      background: #fff;
-      height: 100%;
-      padding: 22px;
-      overflow-y: auto;
-      box-shadow: -8px 0 32px rgba(15, 23, 42, 0.14);
-    }
-    .drawer img {
+    .sheet-backdrop.open { display: flex; }
+    .sheet {
       width: 100%;
-      border-radius: 10px;
+      max-width: 520px;
+      max-height: 86dvh;
+      background: #fff;
+      border-radius: 22px 22px 0 0;
+      padding: 12px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+      box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.22);
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      margin: 0 auto 14px;
+    }
+    .sheet img {
+      width: 100%;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      margin: 12px 0;
+      margin-bottom: 12px;
     }
 
-    /* Sticky bottom wizard navigation bar */
-    .wizard-footer {
+    /* Fixed Mobile Bottom Tab Bar */
+    .bottom-nav {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      z-index: 35;
+      z-index: 40;
       background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
-    .wizard-footer-inner {
-      max-width: 1120px;
+    .bottom-nav-inner {
+      max-width: 520px;
       margin: 0 auto;
-      padding: 14px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      height: var(--nav-h);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 6px 10px;
     }
+    .nav-tab {
+      min-height: 52px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px;
+    }
+    .nav-tab .ico { font-size: 19px; line-height: 1; }
+    .nav-tab.active {
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+    }
+    .nav-tab:disabled { opacity: 0.38; }
 
     /* Toast */
     .toast {
       position: fixed;
-      top: 72px;
-      right: 24px;
-      z-index: 60;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
       background: #0f172a;
       color: #fff;
-      padding: 10px 16px;
-      border-radius: 10px;
+      padding: 11px 16px;
+      border-radius: 12px;
       font-size: 13px;
       font-weight: 500;
       display: none;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      max-width: calc(100vw - 32px);
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
     }
 
-    @media (max-width: 820px) {
-      .scenario-grid, .kpi-row, .compare-grid, .analytics-grid, .fact-grid { grid-template-columns: 1fr; }
-      .stepper { display: none; }
+    details.box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
     }
-    @media print {
-      header, .wizard-footer, .tab-bar, button, .no-print { display: none !important; }
-      body { background: #fff; padding: 0; }
-      .card, .svg-frame { box-shadow: none; border-color: #cbd5e1; }
+    details.box summary {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-2);
+      cursor: pointer;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="header-inner">
+  <div class="app-shell">
+    <header class="topbar">
       <div class="brand">
         <div class="brand-dot">R</div>
-        <span>Reonic Site Visit Copilot</span>
+        <span>Reonic Field</span>
       </div>
-      <div class="stepper" aria-label="Wizard Progress">
-        <div class="step-pill active" id="pill-1"><span class="num">1</span> Visit Intake</div>
-        <span class="step-sep">›</span>
-        <div class="step-pill" id="pill-2"><span class="num">2</span> Review &amp; Fix</div>
-        <span class="step-sep">›</span>
-        <div class="step-pill" id="pill-3"><span class="num">3</span> Analytics &amp; Handoff</div>
-      </div>
-      <div id="header-visit-badge" class="badge">Ready</div>
-    </div>
-  </header>
+      <div class="visit-pill" id="header-visit-pill">Pick a visit</div>
+    </header>
 
-  <main>
-    <!-- ==================== STEP 1: VISIT INTAKE ==================== -->
-    <section id="step-1" class="step-view active">
-      <div class="hero">
-        <h1>Turn site visits into planner-ready Reonic checklists</h1>
-        <p>Pick a real site visit scenario below (or upload your own installer checklist). The copilot sorts photos, reconciles transcript conflicts, flags hazards, and builds 3-audience analytics.</p>
-      </div>
+    <main id="swipe-area">
+      <!-- ==================== VIEW 1: INTAKE ==================== -->
+      <section id="view-1" class="view active">
+        <h1>Site Visit Intake</h1>
+        <p class="sub">Pick a visit below to auto-sort photos, catch conflicts, and generate your report.</p>
 
-      <div id="scenario-grid" class="scenario-grid"></div>
+        <div id="scenario-list"></div>
 
-      <div class="card">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-          <div>
-            <div style="font-weight:700;font-size:14px;">Homeowner Trust — Verify Arrival (Optional Vonage 2FA)</div>
-            <div style="font-size:12px;color:var(--muted);">Send a 6-digit arrival code to the homeowner before starting the walkthrough.</div>
+        <button class="btn-primary btn-block" id="btn-analyze" onclick="analyzeSelectedVisit()" style="margin-bottom:14px;">
+          Analyze Site Visit →
+        </button>
+
+        <details class="box">
+          <summary>🔐 Verify Arrival (Optional Vonage 2FA)</summary>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+            <input type="text" id="otp-phone" value="4915162495729" placeholder="Homeowner phone" />
+            <button onclick="sendArrival2FA()">Send 6-Digit Arrival Code</button>
+            <input type="text" id="otp-code" placeholder="Enter 6-digit code" style="display:none;" />
+            <button class="btn-primary" id="otp-verify-btn" style="display:none;" onclick="verifyArrival2FA()">Verify Arrival</button>
+            <div id="otp-status"></div>
           </div>
-          <div class="inline-row" style="margin-top:0;">
-            <input type="text" id="otp-phone" value="4915162495729" placeholder="Phone number" style="width:150px;" />
-            <button class="btn-sm" onclick="sendArrival2FA()">Send 2FA Code</button>
-            <input type="text" id="otp-code" placeholder="6-digit code" style="width:110px;display:none;" />
-            <button class="btn-sm btn-primary" id="otp-verify-btn" style="display:none;" onclick="verifyArrival2FA()">Verify</button>
-            <span id="otp-status" class="badge" style="display:none;"></span>
-          </div>
-        </div>
-      </div>
+        </details>
 
-      <details class="subtle-box">
-        <summary>Advanced: Upload a custom installer Reonic checklist (.json) or choose another dataset case</summary>
-        <div class="inline-row">
-          <label style="font-size:13px;font-weight:600;">Custom Reonic Checklist JSON:</label>
-          <input type="file" id="custom-checklist-file" accept=".json" onchange="uploadCustomChecklist(event)" />
-          <span id="custom-cl-msg" class="badge" style="display:none;"></span>
-        </div>
-        <div class="inline-row" id="extra-cases-row"></div>
-      </details>
-    </section>
-
-    <!-- ==================== STEP 2: REVIEW & FIX ==================== -->
-    <section id="step-2" class="step-view">
-      <div class="hero" style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-        <div>
-          <h1 id="step2-title">Review &amp; Fix</h1>
-          <p id="step2-sub">Only exceptions need your attention — every filled value is backed by clickable photo or transcript evidence.</p>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <div id="step2-arrival-badge"></div>
-          <button class="btn-primary" onclick="goToStep3()">Next: Analytics &amp; Handoff →</button>
-        </div>
-      </div>
-
-      <div class="kpi-row" id="step2-kpis"></div>
-
-      <div class="tab-bar">
-        <button class="tab-btn active" id="tab-action-btn" onclick="switchStep2Tab('action')">Action Needed (<span id="action-count">0</span>)</button>
-        <button class="tab-btn" id="tab-full-btn" onclick="switchStep2Tab('full')">Full Reonic Checklist</button>
-      </div>
-
-      <div id="step2-action-pane">
-        <div class="capture-strip">
-          <strong>Add missing evidence live:</strong>
-          <div class="inline-row" style="margin-top:0;">
-            <button class="btn-sm" onclick="dropSamplePhoto('edge_03_service_connection_box_pv_sticker.jpg')">+ Drop Sample Photo (HAK 3x63A)</button>
-            <label class="btn btn-sm" style="margin:0;">
-              + Upload Photo
-              <input type="file" accept="image/*" style="display:none;" onchange="uploadPhotoLive(event)" />
+        <details class="box">
+          <summary>⚙️ Custom Checklist JSON / More Cases</summary>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px;">
+            <label class="btn btn-block" style="margin:0;">
+              Upload Reonic Checklist (.json)
+              <input type="file" accept=".json" style="display:none;" onchange="uploadCustomChecklist(event)" />
             </label>
-            <label class="btn btn-sm" style="margin:0;">
-              + Voice Note (Gradium STT)
-              <input type="file" accept="audio/*,.wav" style="display:none;" onchange="uploadVoiceNote(event)" />
-            </label>
-            <button class="btn-sm" onclick="toggleEmailBox()">+ Paste Homeowner Email</button>
+            <div id="custom-cl-msg"></div>
+            <div id="extra-cases-list" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
+        </details>
+      </section>
+
+      <!-- ==================== VIEW 2: REVIEW & FIX ==================== -->
+      <section id="view-2" class="view">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+          <h1 id="v2-title" style="margin:0;font-size:20px;">Review &amp; Fix</h1>
+          <div id="v2-arrival"></div>
+        </div>
+        <p class="sub" style="margin-bottom:12px;">Tap to confirm conflicts, acknowledge hazards, or snap missing photos.</p>
+
+        <div class="kpi-grid" id="v2-kpis"></div>
+
+        <div class="segmented" role="tablist">
+          <button class="seg-btn active" id="seg-action" onclick="switchReviewTab('action')">Action (<span id="action-count">0</span>)</button>
+          <button class="seg-btn" id="seg-full" onclick="switchReviewTab('full')">Full Checklist</button>
+        </div>
+        <div class="swipe-hint">← Swipe left / right to switch tabs →</div>
+
+        <div id="pane-action">
+          <!-- Field Capture Actions with native rear camera capture -->
+          <div class="card">
+            <div style="font-weight:700;font-size:14px;margin-bottom:8px;">Quick Field Capture</div>
+            <div class="btn-row" style="margin-top:0;">
+              <label class="btn btn-primary" style="margin:0;">
+                📷 Take Site Photo
+                <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="uploadPhotoLive(event)" />
+              </label>
+              <label class="btn" style="margin:0;">
+                🎙️ Voice Note
+                <input type="file" accept="audio/*,.wav" style="display:none;" onchange="uploadVoiceNote(event)" />
+              </label>
+            </div>
+            <div class="btn-row">
+              <button onclick="dropSamplePhoto('edge_03_service_connection_box_pv_sticker.jpg')">+ Sample Photo (HAK)</button>
+              <button onclick="toggleEmailBox()">✉️ Paste Email</button>
+            </div>
+            <div id="email-box" style="display:none;margin-top:12px;">
+              <textarea id="email-text" placeholder="Paste homeowner email or site note..."></textarea>
+              <div class="btn-row">
+                <button class="btn-primary" onclick="submitEmailNote()">Extract &amp; Update</button>
+                <button onclick="toggleEmailBox()">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="hazards-list"></div>
+          <div id="conflicts-list"></div>
+          <div id="missing-list"></div>
+
+          <button class="btn-primary btn-block" onclick="openTab(3)" style="margin-top:8px;">
+            Continue to Analytics &amp; Report →
+          </button>
         </div>
 
-        <div id="email-box" class="card" style="display:none;margin-bottom:16px;">
-          <div style="font-weight:600;font-size:13px;margin-bottom:8px;">Paste homeowner follow-up email or consultant note:</div>
-          <textarea id="email-text" rows="2" style="width:100%;" placeholder="e.g. Hi, we checked the roof invoice — pitch is 32 degrees and the main fuse is 3x 63A."></textarea>
-          <div class="inline-row">
-            <button class="btn-sm btn-primary" onclick="submitEmailNote()">Extract &amp; Update Checklist</button>
-            <button class="btn-sm" onclick="toggleEmailBox()">Cancel</button>
-          </div>
-        </div>
+        <div id="pane-full" style="display:none;"></div>
+      </section>
 
-        <div id="hazards-list"></div>
-        <div id="conflicts-list"></div>
-        <div id="missing-list"></div>
-      </div>
-
-      <div id="step2-full-pane" style="display:none;"></div>
-    </section>
-
-    <!-- ==================== STEP 3: ANALYTICS & HANDOFF ==================== -->
-    <section id="step-3" class="step-view">
-      <div class="hero">
+      <!-- ==================== VIEW 3: ANALYTICS & HANDOFF ==================== -->
+      <section id="view-3" class="view">
         <h1>Analytics &amp; Handoff</h1>
-        <p>Three tailored views from one site visit — for the installer, the homeowner, and final engineering QA.</p>
-      </div>
+        <p class="sub">Installer ROI, homeowner summary, and verification benchmarks.</p>
 
-      <div class="tab-bar no-print">
-        <button class="tab-btn active" id="an-tab-installer" onclick="switchStep3Tab('installer')">Installer Analytics</button>
-        <button class="tab-btn" id="an-tab-customer" onclick="switchStep3Tab('customer')">Customer Summary</button>
-        <button class="tab-btn" id="an-tab-final_analysis" onclick="switchStep3Tab('final_analysis')">Final Analysis &amp; Benchmarks</button>
-      </div>
+        <div class="segmented" role="tablist">
+          <button class="seg-btn active" id="an-installer" onclick="switchAnalyticsTab('installer')">Installer</button>
+          <button class="seg-btn" id="an-customer" onclick="switchAnalyticsTab('customer')">Customer</button>
+          <button class="seg-btn" id="an-final_analysis" onclick="switchAnalyticsTab('final_analysis')">Final QA</button>
+        </div>
+        <div class="swipe-hint">← Swipe left / right across audiences →</div>
 
-      <div id="step3-content"></div>
-    </section>
-  </main>
+        <div id="v3-content"></div>
 
-  <!-- Slide-over Evidence Drawer -->
-  <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer(event)">
-    <div class="drawer" onclick="event.stopPropagation()">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-        <strong id="drawer-title" style="font-size:16px;">Evidence</strong>
-        <button class="btn-sm" onclick="closeDrawer()">Close</button>
+        <div class="card" id="export-card" style="margin-top:16px;"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Sheet Evidence Drawer -->
+  <div class="sheet-backdrop" id="sheet-backdrop" onclick="closeSheet()">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <strong id="sheet-title" style="font-size:16px;">Evidence</strong>
+        <button style="min-height:40px;padding:0 14px;" onclick="closeSheet()">Done</button>
       </div>
-      <div id="drawer-body"></div>
+      <div id="sheet-body"></div>
     </div>
   </div>
 
-  <!-- Strict Linear Bottom Wizard Bar -->
-  <div class="wizard-footer no-print">
-    <div class="wizard-footer-inner">
-      <div id="footer-left"></div>
-      <div id="footer-mid"></div>
-      <div id="footer-right"></div>
+  <!-- Fixed Bottom Tab Bar (48px+ targets) -->
+  <nav class="bottom-nav" aria-label="Primary Navigation">
+    <div class="bottom-nav-inner">
+      <button class="nav-tab active" id="nav-1" onclick="openTab(1)">
+        <span class="ico">📋</span><span>1. Intake</span>
+      </button>
+      <button class="nav-tab" id="nav-2" onclick="openTab(2)" disabled>
+        <span class="ico">🛠️</span><span>2. Review</span>
+      </button>
+      <button class="nav-tab" id="nav-3" onclick="openTab(3)" disabled>
+        <span class="ico">📊</span><span>3. Analytics</span>
+      </button>
     </div>
-  </div>
+  </nav>
 
   <div class="toast" id="toast"></div>
 
   <script>
-    const FEATURED_ORDER = [
+    const FEATURED = [
       {
         split: 'dev',
         case_id: 'dev_03_asbestos_and_conflicts',
         badge: 'Flagship Demo',
         badgeClass: 'green',
-        label: 'Mr. Krämer — Asbestos Roof & Conflicts',
-        blurb: 'Triggers photo-vs-transcript conflict, TRGS 519 asbestos & VDE meter cabinet hazards, plus spoken photo promises.'
+        label: 'Mr. Krämer — Asbestos & Conflicts',
+        blurb: 'Photo-vs-transcript conflicts, TRGS 519 asbestos & VDE meter cabinet hazards, plus camera-roll triage.'
       },
       {
         split: 'dev',
         case_id: 'dev_02_becker_full_visit',
-        badge: 'Real 30-Min Transcript',
+        badge: '30-Min Transcript',
         badgeClass: 'blue',
-        label: 'Mr. Becker — Full Reonic Transcript',
-        blurb: 'Processes Reonic\'s real 30-minute consultation with intra-meeting self-corrections and multi-slot photo sorting.'
+        label: 'Mr. Becker — Full Reonic Visit',
+        blurb: 'Real 30-minute consultation with intra-meeting self-corrections and multi-slot photo sorting.'
       },
       {
         split: 'holdout',
         case_id: 'holdout_02_ood_denkmalschutz_slate',
-        badge: 'Untouched OOD',
+        badge: 'OOD Holdout',
         badgeClass: 'amber',
-        label: 'Heritage Building & Slate Roof (OOD)',
-        blurb: 'Unseen Denkmalschutz plaque & brittle slate roof — tests open catch-all hazard detection outside the training set.'
+        label: 'Heritage Building & Slate Roof',
+        blurb: 'Unseen Denkmalschutz plaque & brittle slate roof testing open catch-all hazard detection.'
       },
       {
         split: 'holdout',
         case_id: 'holdout_03_ood_fernwaerme_rowhouse',
-        badge: 'Untouched OOD',
+        badge: 'OOD Holdout',
         badgeClass: 'amber',
-        label: 'Fernwärme Substation & Rowhouse (OOD)',
-        blurb: 'Unseen district-heating substation & <2m terrace setback — tests zero-hallucination abstention & acoustic flags.'
+        label: 'Fernwärme & Rowhouse Patio',
+        blurb: 'Unseen district-heating substation & <2m setback testing zero-hallucination abstention.'
       }
     ];
 
-    let appState = {
-      step: 1,
+    let state = {
+      tab: 1,
       bootstrap: null,
-      selectedCase: FEATURED_ORDER[0],
+      selectedCase: FEATURED[0],
       visit: null,
       checklist: null,
       analytics: null,
       diagrams: {},
-      step2Tab: 'action',
-      step3Tab: 'installer',
+      reviewTab: 'action',
+      analyticsTab: 'installer',
       busy: false,
-      otpSent: false,
     };
 
     function toast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.style.display = 'block';
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3400);
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
     }
 
     function esc(s) {
@@ -764,98 +705,129 @@
     async function api(url, opts = {}) {
       const r = await fetch(url, opts);
       if (!r.ok) {
-        let detail = r.statusText;
-        try { const j = await r.json(); detail = j.detail?.message || j.detail || detail; } catch {}
-        throw new Error(detail);
+        let d = r.statusText;
+        try { const j = await r.json(); d = j.detail?.message || j.detail || d; } catch {}
+        throw new Error(d);
       }
       return r.json();
     }
 
-    function setStep(n) {
-      appState.step = n;
+    async function openTab(n) {
+      if (n > 1 && !state.visit) return;
+      state.tab = n;
       for (let i = 1; i <= 3; i++) {
-        document.getElementById(`step-${i}`).classList.toggle('active', i === n);
-        const pill = document.getElementById(`pill-${i}`);
-        pill.classList.toggle('active', i === n);
-        pill.classList.toggle('done', i < n);
+        document.getElementById(`view-${i}`).classList.toggle('active', i === n);
+        document.getElementById(`nav-${i}`).classList.toggle('active', i === n);
       }
-      renderFooter();
+      if (n === 2) renderReview();
+      if (n === 3) {
+        try {
+          state.analytics = await api(`/api/visits/${state.visit.visit_id}/analytics`);
+          await switchAnalyticsTab(state.analyticsTab);
+        } catch (e) { toast(e.message); }
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function renderFooter() {
-      const left = document.getElementById('footer-left');
-      const mid = document.getElementById('footer-mid');
-      const right = document.getElementById('footer-right');
-
-      if (appState.step === 1) {
-        left.innerHTML = `<span style="font-size:13px;color:var(--muted);">Selected: <strong>${esc(appState.selectedCase.label)}</strong></span>`;
-        mid.innerHTML = '';
-        right.innerHTML = `<button class="btn-primary" id="btn-analyze" onclick="analyzeSelectedVisit()" ${appState.busy ? 'disabled' : ''}>${appState.busy ? 'Analyzing Visit...' : 'Analyze Site Visit & Continue →'}</button>`;
-      } else if (appState.step === 2) {
-        const ready = appState.visit?.export_gate?.ready;
-        const blk = appState.visit?.export_gate?.blocking_items?.length || 0;
-        left.innerHTML = `<button onclick="setStep(1)">← Back to Intake</button>`;
-        mid.innerHTML = ready
-          ? `<span class="badge green">✓ Ready for Planner Export</span>`
-          : `<span class="badge amber">${blk} item(s) still need review before final export</span>`;
-        right.innerHTML = `<button class="btn-primary" onclick="goToStep3()">Next: Analytics &amp; Handoff →</button>`;
-      } else {
-        const ready = appState.visit?.export_gate?.ready;
-        const blk = appState.visit?.export_gate?.blocking_items?.length || 0;
-        left.innerHTML = `<button onclick="setStep(2)">← Back to Review</button>`;
-        mid.innerHTML = ready
-          ? `<span class="badge green">✓ Export Gate Cleared (0 conflicts, 0 missing required)</span>`
-          : `<span class="badge amber">Final export locked — ${blk} open item(s) in Step 2</span>`;
-        right.innerHTML = `
-          <div style="display:flex;gap:8px;align-items:center;">
-            ${ready ? '' : `<button class="btn-sm" onclick="exportHtmlReport(true, false)">Preview Draft HTML</button>`}
-            <button onclick="exportHtmlReport(${ready ? 'false' : 'true'}, true)">Save as PDF</button>
-            <button class="btn-primary" onclick="exportHtmlReport(false, false)" ${ready ? '' : 'disabled'}>Export HTML Report</button>
-          </div>`;
-      }
+    function unlockNav() {
+      document.getElementById('nav-2').disabled = !state.visit;
+      document.getElementById('nav-3').disabled = !state.visit;
     }
 
-    /* ==================== STEP 1 ==================== */
-    function renderStep1() {
-      const grid = document.getElementById('scenario-grid');
-      const allCases = appState.bootstrap?.demo_cases || [];
-      grid.innerHTML = FEATURED_ORDER.map((fc, idx) => {
-        const match = allCases.find(c => c.case_id === fc.case_id);
-        const sel = appState.selectedCase.case_id === fc.case_id;
+    /* ==================== TOUCH SWIPE SUPPORT ==================== */
+    let touchX0 = null, touchY0 = null;
+    document.getElementById('swipe-area').addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      touchX0 = e.touches[0].clientX;
+      touchY0 = e.touches[0].clientY;
+    }, { passive: true });
+    document.getElementById('swipe-area').addEventListener('touchend', e => {
+      if (touchX0 === null) return;
+      const dx = e.changedTouches[0].clientX - touchX0;
+      const dy = e.changedTouches[0].clientY - touchY0;
+      touchX0 = null; touchY0 = null;
+      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      if (state.tab === 2) {
+        switchReviewTab(dx < 0 ? 'full' : 'action');
+      } else if (state.tab === 3) {
+        const order = ['installer', 'customer', 'final_analysis'];
+        const idx = order.indexOf(state.analyticsTab);
+        const next = dx < 0 ? Math.min(order.length - 1, idx + 1) : Math.max(0, idx - 1);
+        if (next !== idx) switchAnalyticsTab(order[next]);
+      }
+    }, { passive: true });
+
+    /* ==================== VIEW 1: INTAKE ==================== */
+    function renderIntake() {
+      const all = state.bootstrap?.demo_cases || [];
+      document.getElementById('scenario-list').innerHTML = FEATURED.map((fc, idx) => {
+        const m = all.find(c => c.case_id === fc.case_id);
+        const sel = state.selectedCase.case_id === fc.case_id;
         return `
-          <div class="scenario-card ${sel ? 'selected' : ''}" onclick="selectScenario(${idx})">
+          <div class="scenario-card ${sel ? 'selected' : ''}" onclick="selectCase(${idx})">
             <div class="scenario-top">
               <div class="scenario-title">${esc(fc.label)}</div>
               <span class="badge ${fc.badgeClass}">${esc(fc.badge)}</span>
             </div>
             <p class="scenario-desc">${esc(fc.blurb)}</p>
-            <div class="scenario-meta">
-              <span class="badge">${match ? match.photo_count : '6'} site photos</span>
-              <span class="badge">${match ? esc(match.checklist_id) : 'checklist.example.en'}</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="badge">${m ? m.photo_count : '6'} photos</span>
+              <span class="badge">${m ? esc(m.checklist_id) : 'checklist.example.en'}</span>
             </div>
           </div>`;
       }).join('');
 
-      const extraRow = document.getElementById('extra-cases-row');
-      const featuredIds = new Set(FEATURED_ORDER.map(f => f.case_id));
-      const extras = allCases.filter(c => !featuredIds.has(c.case_id));
-      extraRow.innerHTML = extras.map(c =>
-        `<button class="btn-sm" onclick="selectCustomCase('${esc(c.split)}','${esc(c.case_id)}','${esc(c.title)}')">Load: ${esc(c.title)} (${esc(c.split)})</button>`
+      const fIds = new Set(FEATURED.map(f => f.case_id));
+      const extras = all.filter(c => !fIds.has(c.case_id));
+      document.getElementById('extra-cases-list').innerHTML = extras.map(c =>
+        `<button class="btn-block" onclick="selectExtra('${esc(c.split)}','${esc(c.case_id)}','${esc(c.title)}')">${esc(c.title)} (${esc(c.split)})</button>`
       ).join('');
     }
 
-    function selectScenario(idx) {
-      appState.selectedCase = FEATURED_ORDER[idx];
-      renderStep1();
-      renderFooter();
+    function selectCase(idx) {
+      state.selectedCase = FEATURED[idx];
+      renderIntake();
     }
 
-    function selectCustomCase(split, case_id, title) {
-      appState.selectedCase = { split, case_id, label: title };
-      renderStep1();
-      renderFooter();
+    function selectExtra(split, case_id, title) {
+      state.selectedCase = { split, case_id, label: title };
+      renderIntake();
       toast(`Selected ${title}`);
+    }
+
+    async function ensureLoaded() {
+      if (state.visit && state.visit.visit_id === state.selectedCase.case_id) return;
+      const r = await api(`/api/visits/load-demo/${state.selectedCase.split}/${state.selectedCase.case_id}`, { method: 'POST' });
+      state.visit = r.visit;
+      state.checklist = r.checklist;
+    }
+
+    async function sendArrival2FA() {
+      try {
+        await ensureLoaded();
+        const phone = document.getElementById('otp-phone').value.trim();
+        const r = await api(`/api/visits/${state.visit.visit_id}/2fa/send`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone, dry_run: true })
+        });
+        document.getElementById('otp-code').style.display = 'block';
+        document.getElementById('otp-code').value = r.demo_code;
+        document.getElementById('otp-verify-btn').style.display = 'inline-flex';
+        document.getElementById('otp-status').innerHTML = `<span class="badge blue">Code ready: ${esc(r.demo_code)}</span>`;
+      } catch (e) { toast(e.message); }
+    }
+
+    async function verifyArrival2FA() {
+      try {
+        const code = document.getElementById('otp-code').value.trim();
+        const r = await api(`/api/visits/${state.visit.visit_id}/2fa/verify`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code })
+        });
+        state.visit = r.visit;
+        document.getElementById('otp-status').innerHTML = `<span class="badge green">✓ Arrival Verified</span>`;
+        toast('Arrival verified!');
+      } catch (e) { toast(e.message); }
     }
 
     async function uploadCustomChecklist(ev) {
@@ -864,275 +836,189 @@
       const fd = new FormData();
       fd.append('file', file);
       try {
-        const res = await api('/api/checklists/upload', { method: 'POST', body: fd });
-        const msg = document.getElementById('custom-cl-msg');
-        msg.textContent = `Uploaded: ${res.name}`;
-        msg.className = 'badge green';
-        msg.style.display = 'inline-flex';
-        toast(`Checklist "${res.name}" added`);
-      } catch (e) { toast(`Upload failed: ${e.message}`); }
-    }
-
-    async function ensureSelectedVisitLoaded() {
-      if (appState.visit && appState.visit.visit_id === appState.selectedCase.case_id) return;
-      const res = await api(`/api/visits/load-demo/${appState.selectedCase.split}/${appState.selectedCase.case_id}`, { method: 'POST' });
-      appState.visit = res.visit;
-      appState.checklist = res.checklist;
-    }
-
-    async function sendArrival2FA() {
-      try {
-        await ensureSelectedVisitLoaded();
-        const phone = document.getElementById('otp-phone').value.trim();
-        const res = await api(`/api/visits/${appState.visit.visit_id}/2fa/send`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone, dry_run: true })
-        });
-        document.getElementById('otp-code').style.display = 'inline-block';
-        document.getElementById('otp-code').value = res.demo_code;
-        document.getElementById('otp-verify-btn').style.display = 'inline-flex';
-        const st = document.getElementById('otp-status');
-        st.textContent = `Code ready: ${res.demo_code}`;
-        st.className = 'badge blue';
-        st.style.display = 'inline-flex';
-        toast(`Vonage 2FA code generated (${res.demo_code})`);
-      } catch (e) { toast(`2FA error: ${e.message}`); }
-    }
-
-    async function verifyArrival2FA() {
-      try {
-        const code = document.getElementById('otp-code').value.trim();
-        const res = await api(`/api/visits/${appState.visit.visit_id}/2fa/verify`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code })
-        });
-        appState.visit = res.visit;
-        const st = document.getElementById('otp-status');
-        st.textContent = '✓ Arrival Verified';
-        st.className = 'badge green';
-        st.style.display = 'inline-flex';
-        toast('Homeowner arrival verified!');
-      } catch (e) { toast(`Verify failed: ${e.message}`); }
+        const r = await api('/api/checklists/upload', { method: 'POST', body: fd });
+        document.getElementById('custom-cl-msg').innerHTML = `<span class="badge green">Uploaded: ${esc(r.name)}</span>`;
+        toast(`Added checklist "${r.name}"`);
+      } catch (e) { toast(e.message); }
     }
 
     async function analyzeSelectedVisit() {
-      appState.busy = true;
-      renderFooter();
+      const btn = document.getElementById('btn-analyze');
+      btn.disabled = true;
+      btn.textContent = 'Analyzing Visit...';
       try {
-        const loaded = await api(`/api/visits/load-demo/${appState.selectedCase.split}/${appState.selectedCase.case_id}`, { method: 'POST' });
-        const wasVerified = appState.visit?.visit_id === loaded.visit.visit_id && appState.visit?.arrival_verified;
+        const loaded = await api(`/api/visits/load-demo/${state.selectedCase.split}/${state.selectedCase.case_id}`, { method: 'POST' });
+        const wasVerified = state.visit?.visit_id === loaded.visit.visit_id && state.visit?.arrival_verified;
         const ran = await api(`/api/visits/${loaded.visit.visit_id}/run`, { method: 'POST' });
-        appState.visit = ran.visit;
-        if (wasVerified) appState.visit.arrival_verified = true;
-        appState.checklist = ran.checklist;
-        appState.diagrams = {};
-        document.getElementById('header-visit-badge').textContent = appState.visit.title;
-        renderStep2();
-        setStep(2);
+        state.visit = ran.visit;
+        if (wasVerified) state.visit.arrival_verified = true;
+        state.checklist = ran.checklist;
+        state.diagrams = {};
+        document.getElementById('header-visit-pill').textContent = state.visit.title;
+        unlockNav();
+        await openTab(2);
       } catch (e) {
-        toast(`Analysis failed: ${e.message}`);
+        toast(`Failed: ${e.message}`);
       } finally {
-        appState.busy = false;
-        renderFooter();
+        btn.disabled = false;
+        btn.textContent = 'Analyze Site Visit →';
       }
     }
 
-    /* ==================== STEP 2 ==================== */
-    function switchStep2Tab(tab) {
-      appState.step2Tab = tab;
-      document.getElementById('tab-action-btn').classList.toggle('active', tab === 'action');
-      document.getElementById('tab-full-btn').classList.toggle('active', tab === 'full');
-      document.getElementById('step2-action-pane').style.display = tab === 'action' ? 'block' : 'none';
-      document.getElementById('step2-full-pane').style.display = tab === 'full' ? 'block' : 'none';
+    /* ==================== VIEW 2: REVIEW & FIX ==================== */
+    function switchReviewTab(tab) {
+      state.reviewTab = tab;
+      document.getElementById('seg-action').classList.toggle('active', tab === 'action');
+      document.getElementById('seg-full').classList.toggle('active', tab === 'full');
+      document.getElementById('pane-action').style.display = tab === 'action' ? 'block' : 'none';
+      document.getElementById('pane-full').style.display = tab === 'full' ? 'block' : 'none';
     }
 
-    function renderStep2() {
-      const v = appState.visit;
-      const cl = appState.checklist;
+    function renderReview() {
+      const v = state.visit, cl = state.checklist;
       if (!v || !cl) return;
 
-      document.getElementById('step2-title').textContent = v.title;
-      document.getElementById('step2-arrival-badge').innerHTML = v.arrival_verified
-        ? `<span class="badge green">✓ Arrival Verified (Vonage 2FA)</span>` : '';
+      document.getElementById('v2-title').textContent = v.title;
+      document.getElementById('v2-arrival').innerHTML = v.arrival_verified ? `<span class="badge green">✓ 2FA</span>` : '';
 
       const vis = new Set(v.visible_item_ids || []);
       const items = Object.values(v.items || {}).filter(i => vis.has(i.item_id) && i.item_type !== 'Signature');
       const filled = items.filter(i => i.status === 'filled').length;
       const conflicts = items.filter(i => i.status === 'conflict');
       const needsHuman = items.filter(i => i.status === 'needs_human');
-      const blockingSet = new Set(v.export_gate?.blocking_items || []);
-      const missingReq = items.filter(i => i.status === 'missing' && blockingSet.has(i.item_id));
+      const blkSet = new Set(v.export_gate?.blocking_items || []);
+      const missingReq = items.filter(i => i.status === 'missing' && blkSet.has(i.item_id));
       const highFlags = (v.flags || []).filter(f => f.level === 'high');
 
       document.getElementById('action-count').textContent = conflicts.length + needsHuman.length + missingReq.length;
 
-      document.getElementById('step2-kpis').innerHTML = `
-        <div class="kpi-card"><div class="kpi-label">Auto-Filled</div><div class="kpi-val green">${filled} / ${items.length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Conflicts to Confirm</div><div class="kpi-val amber">${conflicts.length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Missing Required</div><div class="kpi-val">${missingReq.length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">High-Risk Hazards</div><div class="kpi-val red">${highFlags.length}</div></div>
+      document.getElementById('v2-kpis').innerHTML = `
+        <div class="kpi"><div class="k">Auto-Filled</div><div class="v green">${filled}/${items.length}</div></div>
+        <div class="kpi"><div class="k">Conflicts</div><div class="v amber">${conflicts.length}</div></div>
+        <div class="kpi"><div class="k">Missing Req.</div><div class="v">${missingReq.length}</div></div>
+        <div class="kpi"><div class="k">High Hazards</div><div class="v red">${highFlags.length}</div></div>
       `;
 
       // Hazards
-      const hazEl = document.getElementById('hazards-list');
       const topFlags = (v.flags || []).filter(f => f.level === 'high' || f.level === 'medium');
-      hazEl.innerHTML = topFlags.length ? `<div class="section-title">Site Hazards &amp; Compliance Flags (${topFlags.length})</div>` + topFlags.map(f => `
-        <div class="action-card hazard" style="${f.acknowledged ? 'border-left-color:var(--brand);background:#f0fdf4;' : ''}">
-          <div class="action-head">
-            <div class="action-title">${esc(f.rule_id.replace(/_/g, ' ').toUpperCase())}</div>
-            <div style="display:flex;align-items:center;gap:6px;">
-              ${f.acknowledged ? `<span class="badge green">✓ Acknowledged</span>` : ''}
-              <span class="badge ${f.level === 'high' ? 'red' : f.level === 'medium' ? 'amber' : 'blue'}">${esc(f.level.toUpperCase())}</span>
+      document.getElementById('hazards-list').innerHTML = topFlags.length
+        ? `<div class="section-lbl">Site Hazards (${topFlags.length})</div>` + topFlags.map(f => `
+          <div class="action-card hazard ${f.acknowledged ? 'ack' : ''}">
+            <div class="card-head">
+              <div class="card-title">${esc(f.rule_id.replace(/_/g, ' ').toUpperCase())}</div>
+              <span class="badge ${f.acknowledged ? 'green' : f.level === 'high' ? 'red' : 'amber'}">${f.acknowledged ? '✓ Ack' : esc(f.level.toUpperCase())}</span>
             </div>
-          </div>
-          <div style="font-size:13px;color:var(--ink-2);line-height:1.45;">${esc(f.text)}</div>
-          <div class="inline-row" style="margin-top:10px;">
-            <button class="btn-sm ${f.acknowledged ? '' : 'btn-primary'}" onclick="updateHazard('${esc(f.rule_id)}', { acknowledged: ${!f.acknowledged} })">${f.acknowledged ? 'Undo Acknowledge' : '✓ Acknowledge'}</button>
-            <button class="btn-sm" onclick="toggleEditHazard('${esc(f.rule_id)}')">Edit</button>
-            <button class="btn-sm" onclick="updateHazard('${esc(f.rule_id)}', { dismiss: true })">Dismiss</button>
-            ${(f.evidence || []).slice(0, 2).map((e, i) => `<span class="ev-chip" onclick='openEvidence(${JSON.stringify(e)})'>${e.type === 'photo' ? '📷 Photo' : '💬 Transcript'}</span>`).join('')}
-            ${f.citation_url ? `<a href="${esc(f.citation_url)}" target="_blank" class="badge blue" style="text-decoration:none;">🔗 ${esc(f.citation_title || 'Regulatory source (Tavily)')}</a>` : ''}
-          </div>
-          <div id="edit-hz-${esc(f.rule_id)}" style="display:none;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-            <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;">
-              <label style="font-size:12px;font-weight:600;">Severity:</label>
-              <select id="hz-lvl-${esc(f.rule_id)}">
-                <option value="high" ${f.level === 'high' ? 'selected' : ''}>High</option>
-                <option value="medium" ${f.level === 'medium' ? 'selected' : ''}>Medium</option>
-                <option value="low" ${f.level === 'low' ? 'selected' : ''}>Low</option>
+            <div style="font-size:13px;color:var(--ink-2);line-height:1.45;">${esc(f.text)}</div>
+            <div class="btn-row">
+              <button class="${f.acknowledged ? '' : 'btn-primary'}" onclick="updateHazard('${esc(f.rule_id)}',{acknowledged:${!f.acknowledged}})">${f.acknowledged ? 'Undo' : '✓ Acknowledge'}</button>
+              <button onclick="toggleEditHazard('${esc(f.rule_id)}')">Edit</button>
+              <button onclick="updateHazard('${esc(f.rule_id)}',{dismiss:true})">Dismiss</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              ${(f.evidence || []).slice(0, 2).map(e => `<button style="min-height:40px;font-size:12px;" onclick='openSheet(${JSON.stringify(e)})'>${e.type === 'photo' ? '📷 Photo' : '💬 Quote'}</button>`).join('')}
+              ${f.citation_url ? `<a href="${esc(f.citation_url)}" target="_blank" class="btn" style="min-height:40px;font-size:12px;color:var(--blue);">🔗 Tavily Rule</a>` : ''}
+            </div>
+            <div id="edit-hz-${esc(f.rule_id)}" style="display:none;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+              <select id="hz-lvl-${esc(f.rule_id)}" style="margin-bottom:8px;">
+                <option value="high" ${f.level === 'high' ? 'selected' : ''}>High Severity</option>
+                <option value="medium" ${f.level === 'medium' ? 'selected' : ''}>Medium Severity</option>
+                <option value="low" ${f.level === 'low' ? 'selected' : ''}>Low Severity</option>
               </select>
+              <textarea id="hz-txt-${esc(f.rule_id)}">${esc(f.text)}</textarea>
+              <div class="btn-row">
+                <button class="btn-primary" onclick="saveHazardEdit('${esc(f.rule_id)}')">Save</button>
+                <button onclick="toggleEditHazard('${esc(f.rule_id)}')">Cancel</button>
+              </div>
             </div>
-            <textarea id="hz-txt-${esc(f.rule_id)}" rows="2" style="width:100%;">${esc(f.text)}</textarea>
-            <div class="inline-row" style="margin-top:8px;">
-              <button class="btn-sm btn-primary" onclick="saveHazardEdit('${esc(f.rule_id)}')">Save Hazard</button>
-              <button class="btn-sm" onclick="toggleEditHazard('${esc(f.rule_id)}')">Cancel</button>
-            </div>
-          </div>
-        </div>`).join('') : '';
+          </div>`).join('')
+        : '';
 
       // Conflicts & Needs Human
-      const confEl = document.getElementById('conflicts-list');
       const reviewItems = [...conflicts, ...needsHuman];
-      confEl.innerHTML = reviewItems.length ? `<div class="section-title">Conflicts &amp; Low-Confidence Items (${reviewItems.length})</div>` + reviewItems.map(it => {
-        const isConf = it.status === 'conflict';
-        return `
-          <div class="action-card">
-            <div class="action-head">
-              <div class="action-title">${esc(it.title)}</div>
-              <span class="badge amber">${isConf ? 'Conflict: Photo vs Transcript' : 'Verify Value'}</span>
-            </div>
-            ${isConf ? `
-              <div class="compare-grid">
-                <div class="compare-box">
-                  <div class="lbl">📷 Photo Shows</div>
-                  <div class="val">${esc(Array.isArray(it.photo_candidate) ? it.photo_candidate.join(', ') : it.photo_candidate)}</div>
-                </div>
-                <div class="compare-box">
-                  <div class="lbl">💬 Conversation Stated</div>
-                  <div class="val">${esc(Array.isArray(it.transcript_candidate) ? it.transcript_candidate.join(', ') : it.transcript_candidate)}</div>
-                </div>
+      document.getElementById('conflicts-list').innerHTML = reviewItems.length
+        ? `<div class="section-lbl">Conflicts to Confirm (${reviewItems.length})</div>` + reviewItems.map(it => {
+          const isConf = it.status === 'conflict';
+          return `
+            <div class="action-card">
+              <div class="card-head">
+                <div class="card-title">${esc(it.title)}</div>
+                <span class="badge amber">${isConf ? 'Conflict' : 'Verify'}</span>
               </div>
-              <div class="inline-row">
-                <button class="btn-sm btn-primary" onclick="resolveConflict('${esc(it.item_id)}', 'photo')">✓ Keep Photo</button>
-                <button class="btn-sm" onclick="resolveConflict('${esc(it.item_id)}', 'transcript')">Use Spoken Quote</button>
-                ${(it.evidence || []).slice(0, 2).map(e => `<span class="ev-chip" onclick='openEvidence(${JSON.stringify(e)})'>Inspect ${e.type}</span>`).join('')}
-              </div>` : `
-              <div style="font-size:13px;color:var(--ink-2);margin-bottom:10px;">${esc(it.note || 'Please confirm value.')} Current: <strong>${esc(Array.isArray(it.value) ? it.value.join(', ') : (it.value || '—'))}</strong></div>
-              <div class="inline-row">
-                <button class="btn-sm btn-primary" onclick="confirmCurrentValue('${esc(it.item_id)}')">✓ Confirm Current Value</button>
-                ${(it.evidence || []).slice(0, 2).map(e => `<span class="ev-chip" onclick='openEvidence(${JSON.stringify(e)})'>Inspect ${e.type}</span>`).join('')}
-              </div>`}
-          </div>`;
-      }).join('') : '';
+              ${isConf ? `
+                <div class="compare-box"><div class="lbl">📷 Photo Shows</div><div class="val">${esc(Array.isArray(it.photo_candidate) ? it.photo_candidate.join(', ') : it.photo_candidate)}</div></div>
+                <div class="compare-box"><div class="lbl">💬 Conversation Stated</div><div class="val">${esc(Array.isArray(it.transcript_candidate) ? it.transcript_candidate.join(', ') : it.transcript_candidate)}</div></div>
+                <div class="btn-row">
+                  <button class="btn-primary" onclick="resolveConflict('${esc(it.item_id)}','photo')">✓ Keep Photo</button>
+                  <button onclick="resolveConflict('${esc(it.item_id)}','transcript')">Use Spoken</button>
+                </div>` : `
+                <div style="font-size:13px;color:var(--ink-2);margin-bottom:8px;">${esc(it.note || 'Confirm value.')} Current: <strong>${esc(Array.isArray(it.value) ? it.value.join(', ') : (it.value || '—'))}</strong></div>
+                <button class="btn-primary btn-block" onclick="confirmValue('${esc(it.item_id)}')">✓ Confirm Value</button>`}
+              <div class="btn-row">
+                ${(it.evidence || []).slice(0, 2).map(e => `<button style="min-height:42px;font-size:12px;" onclick='openSheet(${JSON.stringify(e)})'>Inspect ${esc(e.type)}</button>`).join('')}
+              </div>
+            </div>`;
+        }).join('')
+        : '';
 
-      // Missing Required Items
-      const missEl = document.getElementById('missing-list');
-      missEl.innerHTML = missingReq.length ? `<div class="section-title">Missing Required Items (${missingReq.length})</div>` + missingReq.map(it => {
-        const missingParts = it.item_type === 'Image'
-          ? Object.values(it.image_parts || {}).filter(p => p.required && p.status !== 'filled')
-          : [];
-        const nextPart = missingParts[0] || (it.item_type === 'Image' ? Object.values(it.image_parts || {})[0] : null);
-        const promised = missingParts.some(p => p.promised_in_transcript);
-        return `
-          <div class="action-card missing">
-            <div class="action-head">
-              <div class="action-title">${esc(it.title)}${missingParts.length > 1 ? ` <span style="font-weight:500;color:var(--muted);font-size:12px;">(${missingParts.length} photos needed)</span>` : ''}</div>
-              <span class="badge ${promised ? 'amber' : 'blue'}">${promised ? '📱 Check Consultant Camera Roll First' : 'Ask Homeowner / Add Note'}</span>
-            </div>
-            <div style="font-size:13px;color:var(--ink-2);margin-bottom:10px;">${esc(nextPart ? `Next needed photo: "${nextPart.title}". ${nextPart.note || ''}` : (it.note || 'Required before planner export.'))}</div>
-            <div class="inline-row">
-              ${it.item_type === 'Image' && nextPart
-                ? `<button class="btn-sm btn-primary" onclick="dropSamplePhoto('edge_03_service_connection_box_pv_sticker.jpg', '${esc(it.item_id)}', '${esc(nextPart.part_id)}')">+ Attach Sample Photo${missingParts.length > 1 ? ` (${esc(nextPart.title)})` : ''}</button>
-                   <button class="btn-sm" onclick='openEvidence({type:"photo",file:"data/generated_images/edge_03_service_connection_box_pv_sticker.jpg",note:"Sample photo preview (HAK 3x 63A service connection box) ready to attach to: ${esc(nextPart.title)}"})'>👁 Preview Sample</button>
-                   <label class="btn btn-sm" style="margin:0;">
-                     + Upload Photo
-                     <input type="file" accept="image/*" style="display:none;" onchange="uploadPhotoLive(event, '${esc(it.item_id)}', '${esc(nextPart.part_id)}')" />
-                   </label>`
-                : `<input type="text" id="quick-val-${esc(it.item_id)}" placeholder="Enter value..." style="width:210px;" />
-                   <button class="btn-sm btn-primary" onclick="quickSaveItem('${esc(it.item_id)}')">Save</button>`}
-              ${(it.evidence || []).slice(0, 1).map(e => `<span class="ev-chip" onclick='openEvidence(${JSON.stringify(e)})'>View Transcript Mention</span>`).join('')}
-            </div>
-          </div>`;
-      }).join('') : `<div class="card" style="text-align:center;color:var(--brand-dark);font-weight:600;background:var(--brand-soft);border-color:#a7f3d0;">✓ All required items &amp; conflicts are resolved! Ready for Analytics &amp; Export.</div>`;
+      // Missing Required Items (native camera capture="environment" + sample preview)
+      document.getElementById('missing-list').innerHTML = missingReq.length
+        ? `<div class="section-lbl">Missing Required (${missingReq.length})</div>` + missingReq.map(it => {
+          const missParts = it.item_type === 'Image'
+            ? Object.values(it.image_parts || {}).filter(p => p.required && p.status !== 'filled')
+            : [];
+          const nextPart = missParts[0] || (it.item_type === 'Image' ? Object.values(it.image_parts || {})[0] : null);
+          const promised = missParts.some(p => p.promised_in_transcript);
+          return `
+            <div class="action-card missing">
+              <div class="card-head">
+                <div class="card-title">${esc(it.title)}${missParts.length > 1 ? ` (${missParts.length})` : ''}</div>
+                <span class="badge ${promised ? 'amber' : 'blue'}">${promised ? '📱 Camera Roll' : 'Required'}</span>
+              </div>
+              <div style="font-size:13px;color:var(--ink-2);line-height:1.45;">${esc(nextPart ? `Next photo: "${nextPart.title}". ${nextPart.note || ''}` : (it.note || 'Required for export.'))}</div>
+              ${it.item_type === 'Image' && nextPart ? `
+                <div class="btn-row">
+                  <label class="btn btn-primary" style="margin:0;">
+                    📷 Take Photo
+                    <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="uploadPhotoLive(event,'${esc(it.item_id)}','${esc(nextPart.part_id)}')" />
+                  </label>
+                  <button onclick="dropSamplePhoto('edge_03_service_connection_box_pv_sticker.jpg','${esc(it.item_id)}','${esc(nextPart.part_id)}')">+ Sample</button>
+                  <button onclick='openSheet({type:"photo",file:"data/generated_images/edge_03_service_connection_box_pv_sticker.jpg",note:"Sample photo preview ready for: ${esc(nextPart.title)}"})'>👁</button>
+                </div>` : `
+                <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+                  <input type="text" id="qval-${esc(it.item_id)}" placeholder="Enter value..." />
+                  <button class="btn-primary btn-block" onclick="saveQuick('${esc(it.item_id)}')">Save Value</button>
+                </div>`}
+            </div>`;
+        }).join('')
+        : `<div class="card" style="text-align:center;background:var(--brand-soft);border-color:#a7f3d0;color:var(--brand-dark);font-weight:700;">✓ All conflicts &amp; required items resolved!</div>`;
 
-      // Full Checklist tab
-      const fullEl = document.getElementById('step2-full-pane');
-      fullEl.innerHTML = (cl.blocks || []).map(b => {
+      // Full Checklist pane
+      document.getElementById('pane-full').innerHTML = (cl.blocks || []).map(b => {
         const rows = [];
         for (const seg of (b.segments || [])) {
           for (const item of (seg.items || [])) {
             if (!vis.has(item.id) || ['Heading', 'Text', 'Divider', 'Table'].includes(item.type)) continue;
             const fi = v.items[item.id];
             if (!fi) continue;
-            const stCls = fi.status === 'filled' ? 'green' : fi.status === 'conflict' ? 'amber' : fi.status === 'needs_human' ? 'amber' : 'blue';
-            let valHtml = '';
-            if (fi.item_type === 'Image') {
-              const files = fi.value || [];
-              valHtml = files.length
-                ? `<div class="cl-thumbs">${files.map(f => `<img src="/media/${esc(f)}" onclick='openEvidence({type:"photo",file:${JSON.stringify(f)},note:${JSON.stringify(fi.title)}})' />`).join('')}</div>`
-                : `<span style="color:var(--muted);">No photo attached</span>`;
-            } else {
-              const valStr = Array.isArray(fi.value) ? fi.value.join(', ') : (fi.value ?? '—');
-              valHtml = `<strong>${esc(valStr)}</strong>`;
-            }
+            const stCls = fi.status === 'filled' ? 'green' : fi.status === 'conflict' || fi.status === 'needs_human' ? 'amber' : 'blue';
+            const valHtml = fi.item_type === 'Image'
+              ? ((fi.value || []).length
+                ? `<div class="cl-thumbs">${fi.value.map(f => `<img src="/media/${esc(f)}" onclick='openSheet({type:"photo",file:${JSON.stringify(f)},note:${JSON.stringify(fi.title)}})' />`).join('')}</div>`
+                : `<span style="color:var(--muted);font-size:13px;">No photo yet</span>`)
+              : `<div style="font-size:14px;font-weight:600;margin-top:3px;">${esc(Array.isArray(fi.value) ? fi.value.join(', ') : (fi.value ?? '—'))}</div>`;
             rows.push(`
-              <div class="cl-row">
-                <div style="flex:1;">
-                  <div class="cl-item-title">${esc(item.title)} <span style="font-weight:400;color:var(--muted);">(${esc(item.type)})</span></div>
-                  <div class="cl-item-val">${valHtml}</div>
-                  ${fi.note ? `<div style="font-size:12px;color:var(--muted);margin-top:3px;">${esc(fi.note)}</div>` : ''}
-                </div>
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  ${(fi.evidence || []).slice(0, 2).map(e => `<span class="ev-chip" onclick='openEvidence(${JSON.stringify(e)})'>${e.type === 'photo' ? '📷' : '💬'}</span>`).join('')}
+              <div class="cl-item">
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
+                  <div style="font-size:13px;font-weight:600;color:var(--ink-2);">${esc(item.title)}</div>
                   <span class="badge ${stCls}">${esc(fi.status)}</span>
                 </div>
+                ${valHtml}
+                ${(fi.evidence || []).length ? `<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">${fi.evidence.slice(0, 2).map(e => `<button style="min-height:36px;padding:0 10px;font-size:12px;" onclick='openSheet(${JSON.stringify(e)})'>${e.type === 'photo' ? '📷 Photo' : '💬 Quote'}</button>`).join('')}</div>` : ''}
               </div>`);
           }
         }
-        if (!rows.length) return '';
-        return `
-          <div class="cl-block">
-            <div class="cl-block-head"><span class="cl-color" style="background:${esc(b.backgroundColor || b.color || '#059669')}"></span>${esc(b.name)}</div>
-            ${rows.join('')}
-          </div>`;
+        return rows.length ? `<div class="cl-block"><div class="cl-block-head"><span class="cl-dot" style="background:${esc(b.backgroundColor || '#059669')}"></span>${esc(b.name)}</div>${rows.join('')}</div>` : '';
       }).join('');
-
-      renderFooter();
-    }
-
-    async function resolveConflict(itemId, side) {
-      try {
-        const res = await api(`/api/visits/${appState.visit.visit_id}/items/${itemId}/resolve`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ side })
-        });
-        appState.visit = res.visit;
-        renderStep2();
-        toast(`Resolved using ${side} evidence`);
-      } catch (e) { toast(e.message); }
     }
 
     function toggleEditHazard(ruleId) {
@@ -1142,13 +1028,12 @@
 
     async function updateHazard(ruleId, payload) {
       try {
-        const res = await api(`/api/visits/${appState.visit.visit_id}/flags/${ruleId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+        const r = await api(`/api/visits/${state.visit.visit_id}/flags/${ruleId}`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        appState.visit = res.visit;
-        renderStep2();
+        state.visit = r.visit;
+        renderReview();
         toast(payload.dismiss ? 'Hazard dismissed' : 'Hazard updated');
       } catch (e) { toast(e.message); }
     }
@@ -1159,44 +1044,53 @@
       await updateHazard(ruleId, { level, text });
     }
 
-    async function confirmCurrentValue(itemId) {
-      const fi = appState.visit.items[itemId];
+    async function resolveConflict(itemId, side) {
       try {
-        const res = await api(`/api/visits/${appState.visit.visit_id}/items/${itemId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ value: fi.value })
+        const r = await api(`/api/visits/${state.visit.visit_id}/items/${itemId}/resolve`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ side })
         });
-        appState.visit = res.visit;
-        renderStep2();
+        state.visit = r.visit;
+        renderReview();
+        toast(`Resolved using ${side}`);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function confirmValue(itemId) {
+      try {
+        const r = await api(`/api/visits/${state.visit.visit_id}/items/${itemId}`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ value: state.visit.items[itemId].value })
+        });
+        state.visit = r.visit;
+        renderReview();
         toast('Confirmed');
       } catch (e) { toast(e.message); }
     }
 
-    async function quickSaveItem(itemId) {
-      const val = document.getElementById(`quick-val-${itemId}`)?.value?.trim();
+    async function saveQuick(itemId) {
+      const val = document.getElementById(`qval-${itemId}`)?.value?.trim();
       if (!val) return;
       try {
-        const res = await api(`/api/visits/${appState.visit.visit_id}/items/${itemId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+        const r = await api(`/api/visits/${state.visit.visit_id}/items/${itemId}`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ value: val })
         });
-        appState.visit = res.visit;
-        renderStep2();
+        state.visit = r.visit;
+        renderReview();
         toast('Saved');
       } catch (e) { toast(e.message); }
     }
 
-    async function dropSamplePhoto(sampleName, itemId = null, partId = null) {
-      toast('Attaching photo & updating checklist...');
+    async function dropSamplePhoto(name, itemId = null, partId = null) {
+      toast('Attaching photo...');
       try {
         const qs = itemId && partId ? `?item_id=${encodeURIComponent(itemId)}&part_id=${encodeURIComponent(partId)}` : '';
-        const res = await api(`/api/visits/${appState.visit.visit_id}/photos/sample/${sampleName}${qs}`, { method: 'POST' });
-        appState.visit = res.visit;
-        renderStep2();
+        const r = await api(`/api/visits/${state.visit.visit_id}/photos/sample/${name}${qs}`, { method: 'POST' });
+        state.visit = r.visit;
+        renderReview();
         toast('Photo attached & checklist updated!');
-      } catch (e) { toast(`Photo error: ${e.message}`); }
+      } catch (e) { toast(e.message); }
     }
 
     async function uploadPhotoLive(ev, itemId = null, partId = null) {
@@ -1206,13 +1100,13 @@
       fd.append('file', file);
       if (itemId) fd.append('item_id', itemId);
       if (partId) fd.append('part_id', partId);
-      toast('Analyzing uploaded photo...');
+      toast('Analyzing photo...');
       try {
-        const res = await api(`/api/visits/${appState.visit.visit_id}/photos`, { method: 'POST', body: fd });
-        appState.visit = res.visit;
-        renderStep2();
-        toast('Uploaded photo sorted!');
-      } catch (e) { toast(`Upload error: ${e.message}`); }
+        const r = await api(`/api/visits/${state.visit.visit_id}/photos`, { method: 'POST', body: fd });
+        state.visit = r.visit;
+        renderReview();
+        toast('Photo sorted!');
+      } catch (e) { toast(e.message); }
     }
 
     async function uploadVoiceNote(ev) {
@@ -1220,272 +1114,215 @@
       if (!file) return;
       const fd = new FormData();
       fd.append('file', file);
-      toast('Transcribing with Gradium STT...');
+      toast('Transcribing via Gradium...');
       try {
-        const res = await api(`/api/visits/${appState.visit.visit_id}/voice-note`, { method: 'POST', body: fd });
-        appState.visit = res.visit;
-        renderStep2();
-        toast(`Gradium STT: "${res.transcribed_text.slice(0, 65)}..."`);
-      } catch (e) { toast(`Voice note error: ${e.message}`); }
+        const r = await api(`/api/visits/${state.visit.visit_id}/voice-note`, { method: 'POST', body: fd });
+        state.visit = r.visit;
+        renderReview();
+        toast(`Gradium: "${r.transcribed_text.slice(0, 50)}..."`);
+      } catch (e) { toast(e.message); }
     }
 
     function toggleEmailBox() {
-      const box = document.getElementById('email-box');
-      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      const el = document.getElementById('email-box');
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
     }
 
     async function submitEmailNote() {
       const text = document.getElementById('email-text').value.trim();
       if (!text) return;
-      toast('Extracting facts from email...');
+      toast('Extracting facts...');
       try {
-        const res = await api(`/api/visits/${appState.visit.visit_id}/email`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const r = await api(`/api/visits/${state.visit.visit_id}/email`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text, source_type: 'email' })
         });
-        appState.visit = res.visit;
+        state.visit = r.visit;
         document.getElementById('email-text').value = '';
         toggleEmailBox();
-        renderStep2();
-        toast('Checklist updated from email!');
+        renderReview();
+        toast('Updated from email!');
       } catch (e) { toast(e.message); }
     }
 
-    /* ==================== STEP 3: ANALYTICS & HANDOFF ==================== */
-    async function goToStep3() {
-      try {
-        appState.analytics = await api(`/api/visits/${appState.visit.visit_id}/analytics`);
-        setStep(3);
-        await switchStep3Tab(appState.step3Tab || 'installer');
-      } catch (e) { toast(e.message); }
-    }
-
+    /* ==================== VIEW 3: ANALYTICS & HANDOFF ==================== */
     async function loadDiagram(kind, force = false) {
-      if (!force && appState.diagrams[kind]) return appState.diagrams[kind];
-      const url = `/api/visits/${appState.visit.visit_id}/diagram/${kind}`;
-      const res = await api(url, { method: force ? 'POST' : 'GET' });
-      appState.diagrams[kind] = res;
-      return res;
+      if (!force && state.diagrams[kind]) return state.diagrams[kind];
+      const r = await api(`/api/visits/${state.visit.visit_id}/diagram/${kind}`, { method: force ? 'POST' : 'GET' });
+      state.diagrams[kind] = r;
+      return r;
     }
 
-    async function switchStep3Tab(kind) {
-      appState.step3Tab = kind;
+    async function switchAnalyticsTab(kind) {
+      state.analyticsTab = kind;
       for (const k of ['installer', 'customer', 'final_analysis']) {
-        document.getElementById(`an-tab-${k}`).classList.toggle('active', k === kind);
+        document.getElementById(`an-${k}`).classList.toggle('active', k === kind);
       }
       const diag = await loadDiagram(kind, false);
-      renderStep3(kind, diag);
+      renderAnalytics(kind, diag);
     }
 
-    async function regenerateDiagram(kind) {
-      toast('Regenerating vector diagram via F13 Espresso...');
+    async function regenDiagram(kind) {
+      toast('Regenerating F13 SVG...');
       try {
         const diag = await loadDiagram(kind, true);
-        renderStep3(kind, diag);
-        toast('Diagram updated!');
+        renderAnalytics(kind, diag);
+        toast('Updated!');
       } catch (e) { toast(e.message); }
     }
 
-    function renderStep3(kind, diag) {
-      const an = appState.analytics;
-      const v = appState.visit;
-      const box = document.getElementById('step3-content');
-      const diagBadge = diag.source === 'f13_espresso'
-        ? `<span class="badge green">F13 Espresso Vector SVG (0 ms cached)</span>`
-        : `<span class="badge">Vector SVG</span>`;
+    function renderAnalytics(kind, diag) {
+      const an = state.analytics, v = state.visit;
+      const box = document.getElementById('v3-content');
+      const badge = diag.source === 'f13_espresso' ? `<span class="badge green">F13 Espresso (0 ms)</span>` : `<span class="badge">Vector SVG</span>`;
 
       if (kind === 'installer') {
         const ins = an.installer;
         box.innerHTML = `
-          <div class="kpi-row">
-            <div class="kpi-card"><div class="kpi-label">Admin Time Saved</div><div class="kpi-val green">~${ins.estimated_minutes_saved} min</div></div>
-            <div class="kpi-card"><div class="kpi-label">Surprise Costs Caught</div><div class="kpi-val amber">€${ins.estimated_blocker_savings_eur.toLocaleString()}</div></div>
-            <div class="kpi-card"><div class="kpi-label">Photos Auto-Sorted</div><div class="kpi-val">${ins.photos_sorted_count} / ${ins.total_photos}</div></div>
-            <div class="kpi-card"><div class="kpi-label">Photo Quality Pass</div><div class="kpi-val green">${ins.photo_quality_pct}%</div></div>
+          <div class="kpi-grid">
+            <div class="kpi"><div class="k">Time Saved</div><div class="v green">~${ins.estimated_minutes_saved}m</div></div>
+            <div class="kpi"><div class="k">Costs Caught</div><div class="v amber">€${ins.estimated_blocker_savings_eur.toLocaleString()}</div></div>
+            <div class="kpi"><div class="k">Photos Sorted</div><div class="v">${ins.photos_sorted_count}/${ins.total_photos}</div></div>
+            <div class="kpi"><div class="k">Photo Quality</div><div class="v green">${ins.photo_quality_pct}%</div></div>
           </div>
-          <div class="analytics-grid">
-            <div class="svg-frame">
-              <div class="svg-head">
-                <div><strong>Installation-Day Cost Surprises Caught Early</strong></div>
-                <div style="display:flex;gap:6px;align-items:center;">
-                  ${diagBadge}
-                  <button class="btn-sm no-print" onclick="regenerateDiagram('installer')">Regenerate</button>
-                </div>
-              </div>
-              ${diag.svg}
+          <div class="svg-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+              <strong style="font-size:14px;">Surprise Costs Caught Early</strong>
+              ${badge}
             </div>
+            ${diag.svg}
+            <button class="btn-block" style="margin-top:10px;" onclick="regenDiagram('installer')">Regenerate with F13</button>
+          </div>
+          ${(v.flags || []).filter(f => f.citation_url).length ? `
             <div class="card">
-              <div style="font-weight:700;font-size:15px;margin-bottom:10px;">Installer Operational Summary</div>
-              <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--ink-2);line-height:1.7;">
-                <li><strong>${ins.auto_filled_count} / ${ins.total_fillable}</strong> checklist fields filled automatically with clickable evidence.</li>
-                <li><strong>${ins.conflicts_caught}</strong> remaining conflict(s) &amp; <strong>${ins.camera_roll_saves}</strong> camera-roll photo reminder(s) preventing return visits.</li>
-                <li>Export gate: <strong>${ins.export_ready ? 'Unlocked & Planner-Ready' : `${ins.blocking_count} blocker(s) left in Step 2`}</strong>.</li>
-              </ul>
-              ${(v.flags || []).filter(f => f.citation_url).length ? `
-                <div class="section-title">Regulatory Citations (Tavily)</div>
-                ${(v.flags || []).filter(f => f.citation_url).map(f => `
-                  <div style="margin-bottom:8px;">
-                    <a href="${esc(f.citation_url)}" target="_blank" style="font-size:13px;color:var(--blue);font-weight:600;text-decoration:none;">🔗 ${esc(f.citation_title || f.rule_id)}</a>
-                  </div>`).join('')}
-              ` : ''}
-            </div>
-          </div>`;
+              <div style="font-weight:700;font-size:14px;margin-bottom:8px;">Regulatory Citations (Tavily)</div>
+              ${v.flags.filter(f => f.citation_url).map(f => `<a href="${esc(f.citation_url)}" target="_blank" class="btn btn-block" style="margin-bottom:8px;justify-content:flex-start;color:var(--blue);">🔗 ${esc(f.citation_title || f.rule_id)}</a>`).join('')}
+            </div>` : ''}`;
       } else if (kind === 'customer') {
-        const cust = an.customer;
+        const c = an.customer;
         box.innerHTML = `
-          <div class="analytics-grid">
-            <div class="card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
-                <div style="font-weight:700;font-size:17px;">Homeowner Visit Summary</div>
-                ${cust.arrival_verified ? `<span class="badge green">✓ Arrival Verified</span>` : `<span class="badge">Transparent Report</span>`}
-              </div>
-              <p style="font-size:13px;color:var(--muted);margin-top:0;">Plain-language summary of what we confirmed during your consultation — no technical jargon.</p>
-              <div class="fact-grid">
-                ${cust.confirmed_home_facts.map(f => `<div class="fact-item"><div class="k">${esc(f.label)}</div><div class="v">${esc(f.value)}</div></div>`).join('')}
-              </div>
-              <div class="section-title">Good to Know Before Installation</div>
-              <ul style="margin:0 0 14px;padding-left:18px;font-size:13px;color:var(--ink-2);line-height:1.65;">
-                ${cust.transparent_findings.map(t => `<li>${esc(t)}</li>`).join('')}
-              </ul>
-              <div class="section-title">Your Next Steps</div>
-              <ul style="margin:0 0 16px;padding-left:18px;font-size:13px;color:var(--ink-2);line-height:1.65;">
-                ${cust.next_steps.map(t => `<li>${esc(t)}</li>`).join('')}
-              </ul>
-              <div class="inline-row no-print">
-                <button class="btn-primary" onclick="openCustomerSmsModal()">Send Summary / Missing-Info SMS (Vonage)</button>
-                <button onclick="window.print()">Print / Save PDF</button>
-              </div>
-              <div id="customer-sms-panel" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);" class="no-print">
-                <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Homeowner SMS (Vonage):</div>
-                <textarea id="sms-draft-text" rows="3" style="width:100%;"></textarea>
-                <div class="inline-row">
-                  <input type="text" id="sms-phone" value="${esc(cust.homeowner_phone)}" style="width:150px;" />
-                  <button class="btn-sm btn-primary" onclick="sendCustomerSms(true)">Send (Demo Dry-Run)</button>
-                  <button class="btn-sm btn-blue" onclick="sendCustomerSms(false)">Send Live SMS</button>
-                </div>
-              </div>
+          <div class="svg-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:14px;">Your Home Energy Journey</strong>
+              ${badge}
             </div>
-            <div class="svg-frame">
-              <div class="svg-head">
-                <div><strong>Your Home Energy Upgrade Journey</strong></div>
-                <div style="display:flex;gap:6px;align-items:center;">
-                  ${diagBadge}
-                  <button class="btn-sm no-print" onclick="regenerateDiagram('customer')">Regenerate</button>
-                </div>
+            ${diag.svg}
+          </div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong style="font-size:16px;">Homeowner Summary</strong>
+              ${c.arrival_verified ? `<span class="badge green">✓ 2FA Verified</span>` : ''}
+            </div>
+            ${c.confirmed_home_facts.map(f => `<div class="fact-item"><div class="k">${esc(f.label)}</div><div class="v">${esc(f.value)}</div></div>`).join('')}
+            <div class="section-lbl">Good to Know</div>
+            <ul style="margin:0 0 12px;padding-left:18px;font-size:13px;color:var(--ink-2);line-height:1.6;">
+              ${c.transparent_findings.map(t => `<li>${esc(t)}</li>`).join('')}
+            </ul>
+            <button class="btn-primary btn-block" onclick="openSmsPanel()">💬 Send Homeowner SMS (Vonage)</button>
+            <div id="sms-panel" style="display:none;margin-top:12px;">
+              <textarea id="sms-text" style="margin-bottom:8px;"></textarea>
+              <input type="text" id="sms-phone" value="${esc(c.homeowner_phone)}" style="margin-bottom:8px;" />
+              <div class="btn-row">
+                <button class="btn-primary" onclick="sendSms(true)">Demo Dry-Run</button>
+                <button class="btn-blue" onclick="sendSms(false)">Send Live SMS</button>
               </div>
-              ${diag.svg}
             </div>
           </div>`;
       } else {
         const fa = an.final_analysis;
-        const b = fa.benchmark || {};
-        const dev = b.dev || {};
-        const ho = b.holdout || {};
-        const fmtPct = x => typeof x === 'number' ? `${(x * 100).toFixed(1)}%` : '—';
+        const dev = fa.benchmark?.dev || {}, ho = fa.benchmark?.holdout || {};
+        const pct = x => typeof x === 'number' ? `${(x * 100).toFixed(1)}%` : '—';
         box.innerHTML = `
-          <div class="analytics-grid">
-            <div class="svg-frame">
-              <div class="svg-head">
-                <div><strong>Checklist Evidence Provenance</strong></div>
-                <div style="display:flex;gap:6px;align-items:center;">
-                  ${diagBadge}
-                  <button class="btn-sm no-print" onclick="regenerateDiagram('final_analysis')">Regenerate</button>
-                </div>
-              </div>
-              ${diag.svg}
+          <div class="svg-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:14px;">Evidence Provenance</strong>
+              ${badge}
             </div>
-            <div class="card">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <div style="font-weight:700;font-size:15px;">Quality &amp; Evaluation Scorecard</div>
-                <span class="badge ${fa.clickstack_configured ? 'green' : ''}">${fa.clickstack_configured ? '● ClickStack OTLP Live' : 'OTLP Ready'}</span>
-              </div>
-              <div style="font-size:13px;color:var(--ink-2);margin-bottom:10px;">
-                Average extraction confidence: <strong>${fa.avg_confidence_pct}%</strong> · Schema: <strong>${esc(fa.checklist_name)}</strong>
-              </div>
-              <table class="bench-table">
-                <thead>
-                  <tr><th>Metric</th><th>Dev (n=${dev.n || 5})</th><th>Untouched Holdout + OOD (n=${ho.n || 3})</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td>Field Accuracy</td><td><strong>${fmtPct(dev.field_accuracy)}</strong></td><td><strong style="color:var(--brand);">${fmtPct(ho.field_accuracy)}</strong></td></tr>
-                  <tr><td>Photo Slot F1</td><td><strong>${fmtPct(dev.photo_slot_f1)}</strong></td><td><strong style="color:var(--brand);">${fmtPct(ho.photo_slot_f1)}</strong></td></tr>
-                  <tr><td>Conflict Recall</td><td><strong>${fmtPct(dev.conflict_recall)}</strong></td><td><strong style="color:var(--brand);">${fmtPct(ho.conflict_recall)}</strong></td></tr>
-                  <tr><td>Hazard Recall</td><td><strong>${fmtPct(dev.hazard_recall)}</strong></td><td><strong style="color:var(--brand);">${fmtPct(ho.hazard_recall)}</strong></td></tr>
-                  <tr><td>Missing Abstention</td><td><strong>${fmtPct(dev.missing_abstention)}</strong></td><td><strong style="color:var(--brand);">${fmtPct(ho.missing_abstention)}</strong></td></tr>
-                </tbody>
-              </table>
+            ${diag.svg}
+          </div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:15px;">Eval Scorecard</strong>
+              <span class="badge ${fa.clickstack_configured ? 'green' : ''}">${fa.clickstack_configured ? '● ClickStack Live' : 'OTLP Ready'}</span>
             </div>
+            <table class="bench">
+              <thead><tr><th>Metric</th><th>Dev (n=${dev.n || 5})</th><th>Holdout+OOD</th></tr></thead>
+              <tbody>
+                <tr><td>Field Accuracy</td><td><strong>${pct(dev.field_accuracy)}</strong></td><td><strong style="color:var(--brand);">${pct(ho.field_accuracy)}</strong></td></tr>
+                <tr><td>Photo Slot F1</td><td><strong>${pct(dev.photo_slot_f1)}</strong></td><td><strong style="color:var(--brand);">${pct(ho.photo_slot_f1)}</strong></td></tr>
+                <tr><td>Conflict Recall</td><td><strong>${pct(dev.conflict_recall)}</strong></td><td><strong style="color:var(--brand);">${pct(ho.conflict_recall)}</strong></td></tr>
+                <tr><td>Hazard Recall</td><td><strong>${pct(dev.hazard_recall)}</strong></td><td><strong style="color:var(--brand);">${pct(ho.hazard_recall)}</strong></td></tr>
+              </tbody>
+            </table>
           </div>`;
       }
+
+      // Export card
+      const ready = v.export_gate?.ready;
+      const blk = v.export_gate?.blocking_items?.length || 0;
+      document.getElementById('export-card').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong style="font-size:15px;">Report Export</strong>
+          <span class="badge ${ready ? 'green' : 'amber'}">${ready ? '✓ Ready' : `${blk} open`}</span>
+        </div>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn-primary" onclick="exportHtml(${ready ? 'false' : 'true'},false)">${ready ? 'Export HTML Report' : 'Preview Draft HTML'}</button>
+          <button onclick="exportHtml(${ready ? 'false' : 'true'},true)">Save as PDF</button>
+        </div>`;
     }
 
-    async function openCustomerSmsModal() {
-      const panel = document.getElementById('customer-sms-panel');
-      panel.style.display = 'block';
+    async function openSmsPanel() {
+      document.getElementById('sms-panel').style.display = 'block';
       try {
-        const res = await api(`/api/visits/${appState.visit.visit_id}/sms-draft`);
-        document.getElementById('sms-draft-text').value = res.draft;
+        const r = await api(`/api/visits/${state.visit.visit_id}/sms-draft`);
+        document.getElementById('sms-text').value = r.draft;
       } catch (e) { toast(e.message); }
     }
 
-    async function sendCustomerSms(dryRun) {
+    async function sendSms(dryRun) {
       try {
         const phone = document.getElementById('sms-phone').value.trim();
-        const text = document.getElementById('sms-draft-text').value.trim();
-        const res = await api(`/api/visits/${appState.visit.visit_id}/ask-homeowner`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const text = document.getElementById('sms-text').value.trim();
+        const r = await api(`/api/visits/${state.visit.visit_id}/ask-homeowner`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone, text, dry_run: dryRun })
         });
-        toast(dryRun ? 'Vonage SMS prepared (demo dry-run)' : (res.delivery?.sent ? 'Live Vonage SMS sent!' : `SMS: ${res.delivery?.mode}`));
+        toast(dryRun ? 'Vonage SMS prepared (dry-run)' : (r.delivery?.sent ? 'Live SMS sent!' : r.delivery?.mode));
       } catch (e) { toast(e.message); }
     }
 
-    function exportHtmlReport(isDraft = false, asPdf = false) {
-      const vid = appState.visit.visit_id;
-      const params = new URLSearchParams();
-      if (isDraft) params.set('draft', 'true');
-      if (asPdf) params.set('print_pdf', 'true');
-      const url = `/api/visits/${vid}/export-html?${params.toString()}`;
-      window.open(url, '_blank');
-      toast(asPdf ? 'Opening print-ready PDF view...' : 'Opened readable HTML report!');
+    function exportHtml(isDraft, asPdf) {
+      const p = new URLSearchParams();
+      if (isDraft) p.set('draft', 'true');
+      if (asPdf) p.set('print_pdf', 'true');
+      window.open(`/api/visits/${state.visit.visit_id}/export-html?${p.toString()}`, '_blank');
     }
 
-    /* ==================== EVIDENCE DRAWER ==================== */
-    function openEvidence(ev) {
-      document.getElementById('drawer-title').textContent = ev.type === 'photo' ? 'Photo Evidence' : 'Transcript / Note Evidence';
-      const body = document.getElementById('drawer-body');
+    /* ==================== BOTTOM SHEET DRAWER ==================== */
+    function openSheet(ev) {
+      document.getElementById('sheet-title').textContent = ev.type === 'photo' ? 'Photo Evidence' : 'Transcript Evidence';
+      const body = document.getElementById('sheet-body');
       if (ev.type === 'photo' && ev.file) {
-        body.innerHTML = `
-          <img src="/media/${esc(ev.file)}" alt="Site evidence photo" />
-          <div style="font-size:13px;color:var(--ink-2);line-height:1.5;"><strong>Observation:</strong> ${esc(ev.note || ev.file)}</div>`;
+        body.innerHTML = `<img src="/media/${esc(ev.file)}" alt="Evidence" /><div style="font-size:14px;color:var(--ink-2);line-height:1.5;">${esc(ev.note || '')}</div>`;
       } else {
         const ts = typeof ev.time_seconds === 'number'
           ? `${String(Math.floor(ev.time_seconds / 60)).padStart(2, '0')}:${String(Math.round(ev.time_seconds % 60)).padStart(2, '0')}`
           : '';
-        body.innerHTML = `
-          <div class="card" style="background:var(--surface-soft);">
-            <div class="badge blue" style="margin-bottom:8px;">${esc(ev.speaker || ev.type)} ${ts ? `@ ${ts}` : ''}</div>
-            <blockquote style="margin:0;font-size:14px;line-height:1.55;color:var(--ink);">"${esc(ev.quote || ev.note || '')}"</blockquote>
-          </div>`;
+        body.innerHTML = `<div class="card" style="background:var(--surface-soft);"><div class="badge blue" style="margin-bottom:8px;">${esc(ev.speaker || ev.type)} ${ts ? `@ ${ts}` : ''}</div><div style="font-size:15px;line-height:1.5;">"${esc(ev.quote || ev.note || '')}"</div></div>`;
       }
-      document.getElementById('drawer-backdrop').classList.add('open');
+      document.getElementById('sheet-backdrop').classList.add('open');
     }
 
-    function closeDrawer() {
-      document.getElementById('drawer-backdrop').classList.remove('open');
+    function closeSheet() {
+      document.getElementById('sheet-backdrop').classList.remove('open');
     }
 
     /* ==================== INIT ==================== */
     (async function init() {
       try {
-        appState.bootstrap = await api('/api/bootstrap');
-        renderStep1();
-        renderFooter();
-      } catch (e) {
-        toast(`Failed to load bootstrap: ${e.message}`);
-      }
+        state.bootstrap = await api('/api/bootstrap');
+        renderIntake();
+      } catch (e) { toast(e.message); }
     })();
   </script>
 </body>
