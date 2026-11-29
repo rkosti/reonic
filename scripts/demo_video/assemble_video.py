@@ -12,7 +12,7 @@ OUT_DIR = ROOT / "data" / "demo_video"
 TMP_DIR = OUT_DIR / "assembled"
 MANIFEST_PATH = OUT_DIR / "manifest.json"
 CLIPS_MANIFEST_PATH = OUT_DIR / "clips_manifest.json"
-FINAL_MP4 = ROOT / "reonic_demo_2min.mp4"
+FINAL_MP4 = ROOT / "reonic_demo_mobile_portrait.mp4"
 CONTACT_SHEET = OUT_DIR / "qa_contact_sheet.jpg"
 
 
@@ -44,8 +44,8 @@ def _extract_segment(
 ) -> None:
     vf = (
         "fps=30,"
-        "scale=1920:1080:force_original_aspect_ratio=decrease,"
-        "pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=#0f172a,"
+        "scale=1080:1920:force_original_aspect_ratio=decrease,"
+        "pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=#0f172a,"
         "tpad=stop_mode=clone:stop_duration=2,"
         "setsar=1"
     )
@@ -78,14 +78,14 @@ def _build_ass_subtitles(manifest: dict[str, Any], ass_path: Path) -> None:
     """Generate clean pill-style ASS subtitles positioned above the sticky bottom wizard bar."""
     header = """[Script Info]
 ScriptType: v4.00+
-PlayResX: 1920
-PlayResY: 1080
+PlayResX: 1080
+PlayResY: 1920
 WrapStyle: 2
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,34,&H00FFFFFF,&H00FFFFFF,&H260F172A,&H260F172A,-1,0,0,0,100,100,0,0,3,13,0,2,120,120,86,1
+Style: Default,DejaVu Sans,36,&H00FFFFFF,&H00FFFFFF,&H260F172A,&H260F172A,-1,0,0,0,100,100,0,0,3,13,0,2,64,64,170,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -302,7 +302,7 @@ def assemble_video(burn_subtitles: bool = False) -> Path:
         f"final master -> {FINAL_MP4.name}",
     )
 
-    # Build visual QA contact sheet (1 frame every 4s in 5x6 grid)
+    # Build visual QA contact sheet (portrait thumbnails, 1 frame every 4s in 6x5 grid)
     _run(
         [
             ffmpeg,
@@ -310,7 +310,7 @@ def assemble_video(burn_subtitles: bool = False) -> Path:
             "-i",
             str(FINAL_MP4),
             "-vf",
-            "fps=1/4,scale=480:270,tile=5x6",
+            "fps=1/4,scale=270:480,tile=6x5",
             "-frames:v",
             "1",
             "-q:v",

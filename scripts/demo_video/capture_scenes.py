@@ -23,7 +23,12 @@ MANIFEST_PATH = OUT_DIR / "manifest.json"
 CLIPS_MANIFEST_PATH = OUT_DIR / "clips_manifest.json"
 
 BASE_URL = os.getenv("DEMO_BASE_URL", "http://127.0.0.1:8000")
-VIEWPORT = {"width": 1920, "height": 1080}
+# True 9:16 Portrait 1080x1920 video:
+# - Title cards render natively at 1080x1920 (DPR=1)
+# - Phone-first UI renders at 540x960 CSS logical px x DPR=2 -> crisp retina 1080x1920 edge-to-edge!
+VIDEO_SIZE = {"width": 1080, "height": 1920}
+CARD_VIEWPORT = {"width": 1080, "height": 1920}
+MOBILE_VIEWPORT = {"width": 540, "height": 960}
 
 DIRECTOR_INIT_SCRIPT = r"""
 (() => {
@@ -35,28 +40,31 @@ DIRECTOR_INIT_SCRIPT = r"""
     const style = document.createElement('style');
     style.textContent = `
       html { scroll-behavior: smooth; }
-      body { background: radial-gradient(circle at 20% 20%, #1e293b 0%, #0f172a 100%) !important; }
-      .app-shell { box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55); border-left: 1px solid #334155; border-right: 1px solid #334155; }
+      .app-shell, .bottom-nav-inner, .sheet { max-width: 540px !important; }
+      @media (max-width: 640px) {
+        .wrap { padding: 16px !important; }
+        .kpis { grid-template-columns: 1fr 1fr !important; }
+      }
       #__demo_cursor {
-        position: fixed; left: 960px; top: 540px; width: 28px; height: 28px;
-        pointer-events: none; z-index: 999999; transform: translate(-3px, -3px);
-        transition: left 0.42s cubic-bezier(0.22, 1, 0.36, 1), top 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.12s ease;
-        filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.4));
+        position: fixed; left: 270px; top: 480px; width: 26px; height: 26px;
+        pointer-events: none; z-index: 999999; transform: translate(-13px, -13px);
+        border-radius: 50%;
+        border: 3px solid #059669;
+        background: rgba(16, 185, 129, 0.28);
+        transition: left 0.38s cubic-bezier(0.22, 1, 0.36, 1), top 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.12s ease;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.25);
       }
       .__demo_ripple {
-        position: fixed; width: 18px; height: 18px; border-radius: 50%;
-        border: 3px solid #10b981; background: rgba(16, 185, 129, 0.22);
-        pointer-events: none; z-index: 999998; transform: translate(-50%, -50%) scale(0.4);
+        position: fixed; width: 20px; height: 20px; border-radius: 50%;
+        border: 3px solid #10b981; background: rgba(16, 185, 129, 0.28);
+        pointer-events: none; z-index: 999998; transform: translate(-50%, -50%) scale(0.5);
         animation: __demoRippleAnim 0.55s ease-out forwards;
       }
-      @keyframes __demoRippleAnim { to { transform: translate(-50%, -50%) scale(2.8); opacity: 0; } }
+      @keyframes __demoRippleAnim { to { transform: translate(-50%, -50%) scale(2.9); opacity: 0; } }
     `;
     document.head.appendChild(style);
     const cur = document.createElement('div');
     cur.id = '__demo_cursor';
-    cur.innerHTML = `<svg viewBox="0 0 28 28" width="28" height="28" xmlns="http://www.w3.org/2000/svg">
-      <path d="M4 2 L4 22 L10 16.8 L14.5 25 L17.6 23.4 L13.2 15.3 L21.5 15.3 Z" fill="#0f172a" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
-    </svg>`;
     document.body.appendChild(cur);
   }
 
@@ -70,8 +78,8 @@ DIRECTOR_INIT_SCRIPT = r"""
     ripple(x, y) {
       ensureOverlay();
       const cur = document.getElementById('__demo_cursor');
-      cur.style.transform = 'translate(-3px, -3px) scale(0.84)';
-      setTimeout(() => { cur.style.transform = 'translate(-3px, -3px) scale(1)'; }, 130);
+      cur.style.transform = 'translate(-13px, -13px) scale(0.75)';
+      setTimeout(() => { cur.style.transform = 'translate(-13px, -13px) scale(1)'; }, 130);
       const r = document.createElement('div');
       r.className = '__demo_ripple';
       r.style.left = `${x}px`;
@@ -150,14 +158,25 @@ async def _glide_hover(page: Page, locator_str: str, nth: int = 0, wait_ms: int 
     await asyncio.sleep(wait_ms / 1000.0)
 
 
-async def _new_recording_context(browser: Browser, with_cursor: bool = True) -> tuple[BrowserContext, Page]:
-    ctx = await browser.new_context(
-        viewport=VIEWPORT,
-        device_scale_factor=1,
-        record_video_dir=str(CLIPS_DIR),
-        record_video_size=VIEWPORT,
-        accept_downloads=True,
-    )
+async def _new_recording_context(browser: Browser, with_cursor: bool = True, is_card: bool = False) -> tuple[BrowserContext, Page]:
+    if is_card:
+        ctx = await browser.new_context(
+            viewport=CARD_VIEWPORT,
+            device_scale_factor=1,
+            record_video_dir=str(CLIPS_DIR),
+            record_video_size=VIDEO_SIZE,
+            accept_downloads=True,
+        )
+    else:
+        ctx = await browser.new_context(
+            viewport=MOBILE_VIEWPORT,
+            device_scale_factor=2,
+            is_mobile=True,
+            has_touch=True,
+            record_video_dir=str(CLIPS_DIR),
+            record_video_size=VIDEO_SIZE,
+            accept_downloads=True,
+        )
     if with_cursor:
         await ctx.add_init_script(DIRECTOR_INIT_SCRIPT)
     page = await ctx.new_page()
@@ -179,7 +198,7 @@ async def _finalize_video(ctx: BrowserContext, page: Page, dest_name: str) -> Pa
 
 
 async def _capture_card(browser: Browser, html_path: Path, duration_s: float, dest_name: str, qa_name: str) -> dict[str, Any]:
-    ctx, page = await _new_recording_context(browser, with_cursor=False)
+    ctx, page = await _new_recording_context(browser, with_cursor=False, is_card=True)
     await page.goto(html_path.as_uri(), wait_until="load")
     rec_start = time.monotonic()
     await asyncio.sleep(min(1.6, duration_s * 0.4))
@@ -418,7 +437,9 @@ async def capture_all_scenes() -> dict[str, Any]:
 
                 await _sleep_until(rec_t0 + s07_start, max(0.0, s07_dur - 3.6))
                 await _glide_hover(page, "#export-card button.btn-primary", wait_ms=420)
-                await page.goto(f"{BASE_URL}/api/visits/demo_8q_kramer/export-html", wait_until="networkidle")
+                exp_txt = await page.locator("#export-card button.btn-primary").inner_text()
+                exp_url = f"{BASE_URL}/api/visits/demo_8q_kramer/export-html" + ("" if "Export HTML" in exp_txt else "?draft=true")
+                await page.goto(exp_url, wait_until="networkidle")
                 await asyncio.sleep(0.45)
                 await page.screenshot(path=str(QA_DIR / "qa_07_export_report.png"))
                 await _sleep_until(rec_t0 + s07_start, s07_dur + 0.35)

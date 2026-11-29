@@ -12,6 +12,8 @@ data/visits/
 data/uploads/
 data/demo_video/
 reonic_demo_2min.mp4
+reonic_demo_mobile_portrait.mp4
+reonic_demo_mobile_portrait.srt
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

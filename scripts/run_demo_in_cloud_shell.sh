@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Launch the 2-minute 1080p demo video build in a PERSISTENT Google Cloud Shell session.
-# Outputs persist permanently in Cloud Shell's $HOME/reonic-persistent/output/
-# (plus GCS backup) so you can safely close your Mac and download later anytime!
+# Launch the 1080x1920 PORTRAIT mobile UI demo video build in a PERSISTENT Google Cloud Shell session.
+# Outputs persist permanently in BOTH:
+#   1) Cloud Shell $HOME/reonic-persistent/output-mobile/
+#   2) GCS gs://tomato-robot-poc-data-berlinhack26ber-4242/reonic-demo-mobile/
+# Safe to close your Mac or this client immediately after step 3!
 #
 # Usage:
-#   bash scripts/run_demo_in_cloud_shell.sh [--detach] [--provider gradium|gemini]
+#   bash scripts/run_demo_in_cloud_shell.sh [--detach] [--provider gradium|gemini] [--subtitles]
 
 export CLOUDSDK_METRICS_ENVIRONMENT="${CLOUDSDK_METRICS_ENVIRONMENT:+$CLOUDSDK_METRICS_ENVIRONMENT }datacloud.antigravity"
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BUNDLE="/tmp/reonic_cloud_bundle.tar.gz"
+BUNDLE="/tmp/reonic_mobile_bundle.tar.gz"
 DETACH=0
 WORKER_ARGS=()
 
@@ -23,7 +25,7 @@ for arg in "$@"; do
   fi
 done
 
-echo "=== 1/4 Packing workspace bundle ==="
+echo "=== 1/4 Packing mobile UI workspace bundle ==="
 rm -f "$BUNDLE"
 tar -czf "$BUNDLE" \
   -C "$REPO_ROOT" \
@@ -49,34 +51,36 @@ tar -czf "$BUNDLE" \
 ls -lh "$BUNDLE"
 
 echo "=== 2/4 Uploading bundle to Cloud Shell ==="
-gcloud cloud-shell scp "localhost:$BUNDLE" "cloudshell:/tmp/reonic_cloud_bundle.tar.gz"
+gcloud cloud-shell scp "localhost:$BUNDLE" "cloudshell:/tmp/reonic_mobile_bundle.tar.gz"
 
-echo "=== 3/4 Launching persistent detached build inside Cloud Shell (\$HOME/reonic-persistent/output) ==="
+echo "=== 3/4 Launching persistent detached portrait build inside Cloud Shell (\$HOME/reonic-persistent/output-mobile) ==="
 EXTRA_STR="${WORKER_ARGS[*]:-}"
 gcloud cloud-shell ssh --authorize-session --command="set -e
-mkdir -p /tmp/reonic-demo \"\$HOME/reonic-persistent/output\"
-tar -xzf /tmp/reonic_cloud_bundle.tar.gz -C /tmp/reonic-demo
-chmod +x /tmp/reonic-demo/scripts/demo_video/cloud_shell_worker.sh
-nohup setsid bash /tmp/reonic-demo/scripts/demo_video/cloud_shell_worker.sh ${EXTRA_STR} > \"\$HOME/reonic-persistent/output/build.log\" 2>&1 < /dev/null &
-echo \"Detached PID=\$! — safe to close Mac. Log: \$HOME/reonic-persistent/output/build.log\""
+rm -rf /tmp/reonic-mobile-demo
+mkdir -p /tmp/reonic-mobile-demo \"\$HOME/reonic-persistent/output-mobile\"
+tar -xzf /tmp/reonic_mobile_bundle.tar.gz -C /tmp/reonic-mobile-demo
+chmod +x /tmp/reonic-mobile-demo/scripts/demo_video/cloud_shell_worker.sh
+nohup setsid bash /tmp/reonic-mobile-demo/scripts/demo_video/cloud_shell_worker.sh ${EXTRA_STR} > \"\$HOME/reonic-persistent/output-mobile/build.log\" 2>&1 < /dev/null &
+echo \"Detached PID=\$! — safe to close Mac/client. Log: \$HOME/reonic-persistent/output-mobile/build.log\""
 
 rm -f "$BUNDLE"
 
 if [ "$DETACH" -eq 1 ]; then
   echo "=== Running in detached persistent Cloud Shell mode ==="
-  echo "Download anytime later with: bash scripts/download_from_cloud_shell.sh"
+  echo "Recover anytime later with: bash scripts/download_from_cloud_shell.sh"
+  echo "Or from GCS: gcloud storage cp gs://tomato-robot-poc-data-berlinhack26ber-4242/reonic-demo-mobile/reonic_demo_mobile_portrait.mp4 ."
   exit 0
 fi
 
 echo "=== 4/4 Waiting for Cloud Shell build to finish (safe to Ctrl-C / close Mac — job keeps running!) ==="
 while true; do
-  RAW_STATUS="$(gcloud cloud-shell ssh --command='cat "$HOME/reonic-persistent/output/status.txt" 2>/dev/null || echo STARTING' 2>/dev/null | tr -d '\r' || echo RUNNING)"
+  RAW_STATUS="$(gcloud cloud-shell ssh --command='cat "$HOME/reonic-persistent/output-mobile/status.txt" 2>/dev/null || echo STARTING' 2>/dev/null | tr -d '\r' || echo RUNNING)"
   STATUS="$(printf '%s\n' "$RAW_STATUS" | grep -oE 'DONE|RUNNING|STARTING|FAILED[^[:cntrl:]]*' | tail -n 1 || echo RUNNING)"
-  echo "[$(date +%H:%M:%S)] Cloud Shell status: $STATUS"
+  echo "[$(date +%H:%M:%S)] Cloud Shell mobile portrait status: $STATUS"
   if [ "$STATUS" = "DONE" ]; then
     break
   elif [[ "$STATUS" == FAILED* ]]; then
-    gcloud cloud-shell ssh --command='tail -n 60 "$HOME/reonic-persistent/output/build.log"'
+    gcloud cloud-shell ssh --command='tail -n 60 "$HOME/reonic-persistent/output-mobile/build.log"'
     exit 1
   fi
   sleep 12
