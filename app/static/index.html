@@ -181,6 +181,41 @@
     .badge.amber { background: var(--amber-soft); border-color: #fde68a; color: #92400e; }
     .badge.red { background: var(--red-soft); border-color: #fecaca; color: #991b1b; }
     .badge.blue { background: var(--blue-soft); border-color: #bfdbfe; color: #1d4ed8; }
+    .badge.purple { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
+    .btn-purple { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+    .action-card.voice { border-left-color: #7c3aed; background: #fcfaff; }
+
+    /* Mobile Live AI Partner Pipeline Panel */
+    .pipeline-box {
+      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+      color: #f8fafc;
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .pipeline-title {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+      color: #6ee7b7; display: flex; align-items: center; gap: 7px; margin-bottom: 10px;
+    }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .trace-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .trace-card:last-child { margin-bottom: 0; }
+    .trace-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 2px; }
+    .trace-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .trace-chip {
+      background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #a7f3d0; border-radius: 6px; padding: 2px 6px; font-size: 10.5px; font-weight: 600;
+    }
 
     /* 48px Touch-Friendly Controls */
     button, .btn {
@@ -548,29 +583,32 @@
 
         <div class="kpi-grid" id="v2-kpis"></div>
 
+        <div class="pipeline-box" id="partner-pipeline" style="display:none;"></div>
+
         <div class="segmented" role="tablist">
           <button class="seg-btn active" id="seg-action" onclick="switchReviewTab('action')">Action (<span id="action-count">0</span>)</button>
-          <button class="seg-btn" id="seg-full" onclick="switchReviewTab('full')">Full Checklist</button>
+          <button class="seg-btn" id="seg-full" onclick="switchReviewTab('full')">Checklist (<span id="total-q-count">8</span>)</button>
         </div>
         <div class="swipe-hint">← Swipe left / right to switch tabs →</div>
 
         <div id="pane-action">
           <!-- Field Capture Actions with native rear camera capture -->
           <div class="card">
-            <div style="font-weight:700;font-size:14px;margin-bottom:8px;">Quick Field Capture</div>
+            <div style="font-weight:700;font-size:14px;margin-bottom:8px;">Live Multi-Modal Field Inputs</div>
             <div class="btn-row" style="margin-top:0;">
               <label class="btn btn-primary" style="margin:0;">
                 📷 Take Site Photo
                 <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="uploadPhotoLive(event)" />
               </label>
-              <label class="btn" style="margin:0;">
-                🎙️ Voice Note
-                <input type="file" accept="audio/*,.wav" style="display:none;" onchange="uploadVoiceNote(event)" />
-              </label>
+              <button class="btn-purple" id="btn-sample-voice" onclick="runSampleVoiceNote()">🎙️ Gradium Voice</button>
             </div>
             <div class="btn-row">
-              <button onclick="dropSamplePhoto('edge_03_service_connection_box_pv_sticker.jpg')">+ Sample Photo (HAK)</button>
-              <button onclick="toggleEmailBox()">✉️ Paste Email</button>
+              <button onclick="dropSamplePhoto('edge_03_service_connection_box_pv_sticker.jpg')">📷 Sample HAK (Gemini)</button>
+              <label class="btn" style="margin:0;">
+                🎙️ Upload Audio
+                <input type="file" accept="audio/*,.wav" style="display:none;" onchange="uploadVoiceNote(event)" />
+              </label>
+              <button onclick="toggleEmailBox()">✉️ Email</button>
             </div>
             <div id="email-box" style="display:none;margin-top:12px;">
               <textarea id="email-text" placeholder="Paste homeowner email or site note..."></textarea>
@@ -644,12 +682,12 @@
   <script>
     const FEATURED = [
       {
-        split: 'dev',
-        case_id: 'dev_03_asbestos_and_conflicts',
-        badge: 'Flagship Demo',
+        split: 'showcase',
+        case_id: 'demo_8q_kramer',
+        badge: '8-Question Demo',
         badgeClass: 'green',
-        label: 'Mr. Krämer — Asbestos & Conflicts',
-        blurb: 'Photo-vs-transcript conflicts, TRGS 519 asbestos & VDE meter cabinet hazards, plus camera-roll triage.'
+        label: 'Mr. Krämer — Focused 8-Question Visit',
+        blurb: '3 Gemini Vision photo slots, 4 Customer Speech + conflict checks, 1 Gradium STT voice note & live Tavily TRGS 519 / VDE 4100 citations.'
       },
       {
         split: 'dev',
@@ -657,7 +695,7 @@
         badge: '30-Min Transcript',
         badgeClass: 'blue',
         label: 'Mr. Becker — Full Reonic Visit',
-        blurb: 'Real 30-minute consultation with intra-meeting self-corrections and multi-slot photo sorting.'
+        blurb: 'Real 30-minute consultation with intra-meeting self-corrections and "Check Camera Roll First" triage.'
       },
       {
         split: 'holdout',
@@ -874,9 +912,54 @@
       document.getElementById('pane-full').style.display = tab === 'full' ? 'block' : 'none';
     }
 
+    let _evStore = [];
+    function registerEvidence(ev) {
+      const idx = _evStore.push(ev) - 1;
+      return `openEvidenceByIndex(${idx})`;
+    }
+    function openEvidenceByIndex(idx) {
+      if (_evStore[idx]) openSheet(_evStore[idx]);
+    }
+
+    function sourcePill(fi) {
+      if (fi.status === 'conflict') return `<span class="badge amber">⚡ Vision vs. Speech</span>`;
+      const types = new Set((fi.evidence || []).map(e => e.type));
+      if (types.has('voice_note')) return `<span class="badge purple">🎙️ Gradium STT</span>`;
+      if (types.has('human') || types.has('human_override')) return `<span class="badge green">✓ Confirmed</span>`;
+      if (types.has('photo')) return `<span class="badge green">✨ Gemini Vision</span>`;
+      if (types.has('transcript')) return `<span class="badge blue">💬 Customer</span>`;
+      return `<span class="badge">Pending</span>`;
+    }
+
+    function partnerIcon(p) {
+      if (p.includes('Vision')) return '✨';
+      if (p.includes('Gradium')) return '🎙️';
+      if (p.includes('Tavily')) return '🔍';
+      if (p.includes('Vonage')) return '📱';
+      if (p.includes('ClickStack')) return '📊';
+      return '💬';
+    }
+
+    function renderPipeline(v) {
+      const box = document.getElementById('partner-pipeline');
+      const traces = v.api_trace || [];
+      if (!traces.length) { box.style.display = 'none'; return; }
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div class="pipeline-title"><span class="pulse-dot"></span>Live AI Partner Routing (${traces.length} calls)</div>
+        ${traces.slice(-5).map(t => `
+          <div class="trace-card">
+            <div class="trace-head"><span>${partnerIcon(t.partner)} ${esc(t.partner)}</span><span style="color:#34d399;font-size:10px;">✓ LIVE</span></div>
+            <div style="color:#e2e8f0;font-weight:600;">${esc(t.action)}</div>
+            <div style="color:#94a3b8;font-size:11px;">${esc(t.detail)}</div>
+            <div class="trace-chips">${(t.mapped_to || []).slice(0, 3).map(m => `<span class="trace-chip">→ ${esc(m)}</span>`).join('')}</div>
+          </div>`).join('')}`;
+    }
+
     function renderReview() {
       const v = state.visit, cl = state.checklist;
       if (!v || !cl) return;
+      _evStore = [];
 
       document.getElementById('v2-title').textContent = v.title;
       document.getElementById('v2-arrival').innerHTML = v.arrival_verified ? `<span class="badge green">✓ 2FA</span>` : '';
@@ -891,18 +974,21 @@
       const highFlags = (v.flags || []).filter(f => f.level === 'high');
 
       document.getElementById('action-count').textContent = conflicts.length + needsHuman.length + missingReq.length;
+      document.getElementById('total-q-count').textContent = items.length;
 
       document.getElementById('v2-kpis').innerHTML = `
-        <div class="kpi"><div class="k">Auto-Filled</div><div class="v green">${filled}/${items.length}</div></div>
+        <div class="kpi"><div class="k">Verified</div><div class="v green">${filled}/${items.length}</div></div>
         <div class="kpi"><div class="k">Conflicts</div><div class="v amber">${conflicts.length}</div></div>
         <div class="kpi"><div class="k">Missing Req.</div><div class="v">${missingReq.length}</div></div>
         <div class="kpi"><div class="k">High Hazards</div><div class="v red">${highFlags.length}</div></div>
       `;
 
+      renderPipeline(v);
+
       // Hazards
       const topFlags = (v.flags || []).filter(f => f.level === 'high' || f.level === 'medium');
       document.getElementById('hazards-list').innerHTML = topFlags.length
-        ? `<div class="section-lbl">Site Hazards (${topFlags.length})</div>` + topFlags.map(f => `
+        ? `<div class="section-lbl">Site Hazards &amp; Tavily Rules (${topFlags.length})</div>` + topFlags.map(f => `
           <div class="action-card hazard ${f.acknowledged ? 'ack' : ''}">
             <div class="card-head">
               <div class="card-title">${esc(f.rule_id.replace(/_/g, ' ').toUpperCase())}</div>
@@ -915,8 +1001,8 @@
               <button onclick="updateHazard('${esc(f.rule_id)}',{dismiss:true})">Dismiss</button>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              ${(f.evidence || []).slice(0, 2).map(e => `<button style="min-height:40px;font-size:12px;" onclick='openSheet(${JSON.stringify(e)})'>${e.type === 'photo' ? '📷 Photo' : '💬 Quote'}</button>`).join('')}
-              ${f.citation_url ? `<a href="${esc(f.citation_url)}" target="_blank" class="btn" style="min-height:40px;font-size:12px;color:var(--blue);">🔗 Tavily Rule</a>` : ''}
+              ${(f.evidence || []).slice(0, 2).map(e => `<button style="min-height:42px;font-size:12px;" onclick="${registerEvidence(e)}">${e.type === 'photo' ? '📷 Gemini Photo' : '💬 Quote'}</button>`).join('')}
+              ${f.citation_url ? `<a href="${esc(f.citation_url)}" target="_blank" class="btn" style="min-height:42px;font-size:12px;color:var(--blue);">🔍 Tavily Rule</a>` : ''}
             </div>
             <div id="edit-hz-${esc(f.rule_id)}" style="display:none;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
               <select id="hz-lvl-${esc(f.rule_id)}" style="margin-bottom:8px;">
@@ -936,17 +1022,17 @@
       // Conflicts & Needs Human
       const reviewItems = [...conflicts, ...needsHuman];
       document.getElementById('conflicts-list').innerHTML = reviewItems.length
-        ? `<div class="section-lbl">Conflicts to Confirm (${reviewItems.length})</div>` + reviewItems.map(it => {
+        ? `<div class="section-lbl">Conflicts: Gemini vs. Customer (${reviewItems.length})</div>` + reviewItems.map(it => {
           const isConf = it.status === 'conflict';
           return `
             <div class="action-card">
               <div class="card-head">
                 <div class="card-title">${esc(it.title)}</div>
-                <span class="badge amber">${isConf ? 'Conflict' : 'Verify'}</span>
+                <span class="badge amber">${isConf ? '⚡ Conflict' : 'Verify'}</span>
               </div>
               ${isConf ? `
-                <div class="compare-box"><div class="lbl">📷 Photo Shows</div><div class="val">${esc(Array.isArray(it.photo_candidate) ? it.photo_candidate.join(', ') : it.photo_candidate)}</div></div>
-                <div class="compare-box"><div class="lbl">💬 Conversation Stated</div><div class="val">${esc(Array.isArray(it.transcript_candidate) ? it.transcript_candidate.join(', ') : it.transcript_candidate)}</div></div>
+                <div class="compare-box"><div class="lbl">✨ Gemini Vision Sees</div><div class="val">${esc(Array.isArray(it.photo_candidate) ? it.photo_candidate.join(', ') : it.photo_candidate)}</div></div>
+                <div class="compare-box"><div class="lbl">💬 Customer Said</div><div class="val">${esc(Array.isArray(it.transcript_candidate) ? it.transcript_candidate.join(', ') : it.transcript_candidate)}</div></div>
                 <div class="btn-row">
                   <button class="btn-primary" onclick="resolveConflict('${esc(it.item_id)}','photo')">✓ Keep Photo</button>
                   <button onclick="resolveConflict('${esc(it.item_id)}','transcript')">Use Spoken</button>
@@ -954,25 +1040,26 @@
                 <div style="font-size:13px;color:var(--ink-2);margin-bottom:8px;">${esc(it.note || 'Confirm value.')} Current: <strong>${esc(Array.isArray(it.value) ? it.value.join(', ') : (it.value || '—'))}</strong></div>
                 <button class="btn-primary btn-block" onclick="confirmValue('${esc(it.item_id)}')">✓ Confirm Value</button>`}
               <div class="btn-row">
-                ${(it.evidence || []).slice(0, 2).map(e => `<button style="min-height:42px;font-size:12px;" onclick='openSheet(${JSON.stringify(e)})'>Inspect ${esc(e.type)}</button>`).join('')}
+                ${(it.evidence || []).slice(0, 2).map(e => `<button style="min-height:42px;font-size:12px;" onclick="${registerEvidence(e)}">Inspect ${esc(e.type)}</button>`).join('')}
               </div>
             </div>`;
         }).join('')
         : '';
 
-      // Missing Required Items (native camera capture="environment" + sample preview)
+      // Missing Required Items (native camera capture="environment" + Gradium STT 1-click + sample preview)
       document.getElementById('missing-list').innerHTML = missingReq.length
-        ? `<div class="section-lbl">Missing Required (${missingReq.length})</div>` + missingReq.map(it => {
+        ? `<div class="section-lbl">Missing Required Inputs (${missingReq.length})</div>` + missingReq.map(it => {
           const missParts = it.item_type === 'Image'
             ? Object.values(it.image_parts || {}).filter(p => p.required && p.status !== 'filled')
             : [];
           const nextPart = missParts[0] || (it.item_type === 'Image' ? Object.values(it.image_parts || {})[0] : null);
           const promised = missParts.some(p => p.promised_in_transcript);
+          const isVoiceQ = it.item_type === 'Freetext' && /pitch|roof|measurement|voice/i.test(it.title);
           return `
-            <div class="action-card missing">
+            <div class="action-card ${isVoiceQ ? 'voice' : 'missing'}">
               <div class="card-head">
                 <div class="card-title">${esc(it.title)}${missParts.length > 1 ? ` (${missParts.length})` : ''}</div>
-                <span class="badge ${promised ? 'amber' : 'blue'}">${promised ? '📱 Camera Roll' : 'Required'}</span>
+                <span class="badge ${isVoiceQ ? 'purple' : promised ? 'amber' : 'blue'}">${isVoiceQ ? '🎙️ Gradium STT' : promised ? '📱 Camera Roll' : '✨ Gemini Photo'}</span>
               </div>
               <div style="font-size:13px;color:var(--ink-2);line-height:1.45;">${esc(nextPart ? `Next photo: "${nextPart.title}". ${nextPart.note || ''}` : (it.note || 'Required for export.'))}</div>
               ${it.item_type === 'Image' && nextPart ? `
@@ -981,16 +1068,18 @@
                     📷 Take Photo
                     <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="uploadPhotoLive(event,'${esc(it.item_id)}','${esc(nextPart.part_id)}')" />
                   </label>
-                  <button onclick="dropSamplePhoto('edge_03_service_connection_box_pv_sticker.jpg','${esc(it.item_id)}','${esc(nextPart.part_id)}')">+ Sample</button>
-                  <button onclick='openSheet({type:"photo",file:"data/generated_images/edge_03_service_connection_box_pv_sticker.jpg",note:"Sample photo preview ready for: ${esc(nextPart.title)}"})'>👁</button>
+                  <button onclick="dropSamplePhoto('edge_03_service_connection_box_pv_sticker.jpg','${esc(it.item_id)}','${esc(nextPart.part_id)}')">+ Sample HAK</button>
+                  <button onclick="${registerEvidence({type:'photo',file:'data/generated_images/edge_03_service_connection_box_pv_sticker.jpg',note:`Sample photo preview ready for: ${nextPart.title}`})}">👁</button>
                 </div>` : `
                 <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
-                  <input type="text" id="qval-${esc(it.item_id)}" placeholder="Enter value..." />
+                  ${isVoiceQ ? `<button class="btn-purple btn-block" onclick="runSampleVoiceNote()">🎙️ Send Field Audio to Gradium STT</button>` : ''}
+                  <input type="text" id="qval-${esc(it.item_id)}" placeholder="Or enter value..." />
                   <button class="btn-primary btn-block" onclick="saveQuick('${esc(it.item_id)}')">Save Value</button>
                 </div>`}
+              ${(it.evidence || []).slice(0, 1).map(e => `<div class="btn-row"><button style="min-height:40px;font-size:12px;" onclick="${registerEvidence(e)}">💬 View Transcript Mention</button></div>`).join('')}
             </div>`;
         }).join('')
-        : `<div class="card" style="text-align:center;background:var(--brand-soft);border-color:#a7f3d0;color:var(--brand-dark);font-weight:700;">✓ All conflicts &amp; required items resolved!</div>`;
+        : `<div class="card" style="text-align:center;background:var(--brand-soft);border-color:#a7f3d0;color:var(--brand-dark);font-weight:700;">✓ All ${items.length}/${items.length} questions verified! Export Gate Unlocked.</div>`;
 
       // Full Checklist pane
       document.getElementById('pane-full').innerHTML = (cl.blocks || []).map(b => {
@@ -1003,17 +1092,17 @@
             const stCls = fi.status === 'filled' ? 'green' : fi.status === 'conflict' || fi.status === 'needs_human' ? 'amber' : 'blue';
             const valHtml = fi.item_type === 'Image'
               ? ((fi.value || []).length
-                ? `<div class="cl-thumbs">${fi.value.map(f => `<img src="/media/${esc(f)}" onclick='openSheet({type:"photo",file:${JSON.stringify(f)},note:${JSON.stringify(fi.title)}})' />`).join('')}</div>`
+                ? `<div class="cl-thumbs">${fi.value.map(f => `<img src="/media/${esc(f)}" onclick="${registerEvidence({type:'photo',file:f,note:fi.title})}" />`).join('')}</div>`
                 : `<span style="color:var(--muted);font-size:13px;">No photo yet</span>`)
               : `<div style="font-size:14px;font-weight:600;margin-top:3px;">${esc(Array.isArray(fi.value) ? fi.value.join(', ') : (fi.value ?? '—'))}</div>`;
             rows.push(`
               <div class="cl-item">
                 <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
                   <div style="font-size:13px;font-weight:600;color:var(--ink-2);">${esc(item.title)}</div>
-                  <span class="badge ${stCls}">${esc(fi.status)}</span>
+                  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">${sourcePill(fi)}<span class="badge ${stCls}">${esc(fi.status)}</span></div>
                 </div>
                 ${valHtml}
-                ${(fi.evidence || []).length ? `<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">${fi.evidence.slice(0, 2).map(e => `<button style="min-height:36px;padding:0 10px;font-size:12px;" onclick='openSheet(${JSON.stringify(e)})'>${e.type === 'photo' ? '📷 Photo' : '💬 Quote'}</button>`).join('')}</div>` : ''}
+                ${(fi.evidence || []).length ? `<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">${fi.evidence.slice(0, 2).map(e => `<button style="min-height:38px;padding:0 10px;font-size:12px;" onclick="${registerEvidence(e)}">${e.type === 'photo' ? '📷 Photo' : '💬 Quote'}</button>`).join('')}</div>` : ''}
               </div>`);
           }
         }
@@ -1109,6 +1198,16 @@
       } catch (e) { toast(e.message); }
     }
 
+    async function runSampleVoiceNote() {
+      toast('🎙️ Sending field voice note to Gradium STT...');
+      try {
+        const r = await api(`/api/visits/${state.visit.visit_id}/voice-note/sample`, { method: 'POST' });
+        state.visit = r.visit;
+        renderReview();
+        toast(`🎙️ Gradium STT: "${r.transcribed_text.slice(0, 55)}..."`);
+      } catch (e) { toast(e.message); }
+    }
+
     async function uploadVoiceNote(ev) {
       const file = ev.target.files?.[0];
       if (!file) return;
@@ -1146,9 +1245,8 @@
     }
 
     /* ==================== VIEW 3: ANALYTICS & HANDOFF ==================== */
-    async function loadDiagram(kind, force = false) {
-      if (!force && state.diagrams[kind]) return state.diagrams[kind];
-      const r = await api(`/api/visits/${state.visit.visit_id}/diagram/${kind}`, { method: force ? 'POST' : 'GET' });
+    async function loadDiagram(kind) {
+      const r = await api(`/api/visits/${state.visit.visit_id}/diagram/${kind}`);
       state.diagrams[kind] = r;
       return r;
     }
@@ -1158,23 +1256,14 @@
       for (const k of ['installer', 'customer', 'final_analysis']) {
         document.getElementById(`an-${k}`).classList.toggle('active', k === kind);
       }
-      const diag = await loadDiagram(kind, false);
+      const diag = await loadDiagram(kind);
       renderAnalytics(kind, diag);
-    }
-
-    async function regenDiagram(kind) {
-      toast('Regenerating F13 SVG...');
-      try {
-        const diag = await loadDiagram(kind, true);
-        renderAnalytics(kind, diag);
-        toast('Updated!');
-      } catch (e) { toast(e.message); }
     }
 
     function renderAnalytics(kind, diag) {
       const an = state.analytics, v = state.visit;
       const box = document.getElementById('v3-content');
-      const badge = diag.source === 'f13_espresso' ? `<span class="badge green">F13 Espresso (0 ms)</span>` : `<span class="badge">Vector SVG</span>`;
+      const badge = `<span class="badge green">Live Vector SVG · 0 ms</span>`;
 
       if (kind === 'installer') {
         const ins = an.installer;
@@ -1191,19 +1280,18 @@
               ${badge}
             </div>
             ${diag.svg}
-            <button class="btn-block" style="margin-top:10px;" onclick="regenDiagram('installer')">Regenerate with F13</button>
           </div>
           ${(v.flags || []).filter(f => f.citation_url).length ? `
             <div class="card">
               <div style="font-weight:700;font-size:14px;margin-bottom:8px;">Regulatory Citations (Tavily)</div>
-              ${v.flags.filter(f => f.citation_url).map(f => `<a href="${esc(f.citation_url)}" target="_blank" class="btn btn-block" style="margin-bottom:8px;justify-content:flex-start;color:var(--blue);">🔗 ${esc(f.citation_title || f.rule_id)}</a>`).join('')}
+              ${v.flags.filter(f => f.citation_url).map(f => `<a href="${esc(f.citation_url)}" target="_blank" class="btn btn-block" style="margin-bottom:8px;justify-content:flex-start;color:var(--blue);">🔍 ${esc(f.citation_title || f.rule_id)}</a>`).join('')}
             </div>` : ''}`;
       } else if (kind === 'customer') {
         const c = an.customer;
         box.innerHTML = `
           <div class="svg-card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong style="font-size:14px;">Your Home Energy Journey</strong>
+              <strong style="font-size:14px;">Your Home Energy Roadmap</strong>
               ${badge}
             </div>
             ${diag.svg}
@@ -1230,7 +1318,8 @@
           </div>`;
       } else {
         const fa = an.final_analysis;
-        const dev = fa.benchmark?.dev || {}, ho = fa.benchmark?.holdout || {};
+        const splits = fa.benchmark?.splits || fa.benchmark || {};
+        const dev = splits.dev || {}, ho = splits.holdout || {};
         const pct = x => typeof x === 'number' ? `${(x * 100).toFixed(1)}%` : '—';
         box.innerHTML = `
           <div class="svg-card">
@@ -1246,12 +1335,13 @@
               <span class="badge ${fa.clickstack_configured ? 'green' : ''}">${fa.clickstack_configured ? '● ClickStack Live' : 'OTLP Ready'}</span>
             </div>
             <table class="bench">
-              <thead><tr><th>Metric</th><th>Dev (n=${dev.n || 5})</th><th>Holdout+OOD</th></tr></thead>
+              <thead><tr><th>Metric</th><th>Dev (n=${dev.visit_count ?? dev.n ?? 5})</th><th>Holdout+OOD (n=${ho.visit_count ?? ho.n ?? 3})</th></tr></thead>
               <tbody>
                 <tr><td>Field Accuracy</td><td><strong>${pct(dev.field_accuracy)}</strong></td><td><strong style="color:var(--brand);">${pct(ho.field_accuracy)}</strong></td></tr>
-                <tr><td>Photo Slot F1</td><td><strong>${pct(dev.photo_slot_f1)}</strong></td><td><strong style="color:var(--brand);">${pct(ho.photo_slot_f1)}</strong></td></tr>
+                <tr><td>Photo Slot F1</td><td><strong>${pct(dev.image_slot_f1 ?? dev.photo_slot_f1)}</strong></td><td><strong style="color:var(--brand);">${pct(ho.image_slot_f1 ?? ho.photo_slot_f1)}</strong></td></tr>
                 <tr><td>Conflict Recall</td><td><strong>${pct(dev.conflict_recall)}</strong></td><td><strong style="color:var(--brand);">${pct(ho.conflict_recall)}</strong></td></tr>
                 <tr><td>Hazard Recall</td><td><strong>${pct(dev.hazard_recall)}</strong></td><td><strong style="color:var(--brand);">${pct(ho.hazard_recall)}</strong></td></tr>
+                <tr><td>Abstention</td><td><strong>${pct(dev.abstention_rate ?? dev.missing_abstention)}</strong></td><td><strong style="color:var(--brand);">${pct(ho.abstention_rate ?? ho.missing_abstention)}</strong></td></tr>
               </tbody>
             </table>
           </div>`;

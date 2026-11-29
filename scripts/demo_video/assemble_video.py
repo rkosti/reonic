@@ -12,7 +12,6 @@ OUT_DIR = ROOT / "data" / "demo_video"
 TMP_DIR = OUT_DIR / "assembled"
 MANIFEST_PATH = OUT_DIR / "manifest.json"
 CLIPS_MANIFEST_PATH = OUT_DIR / "clips_manifest.json"
-SRT_PATH = ROOT / "reonic_demo_2min.srt"
 FINAL_MP4 = ROOT / "reonic_demo_2min.mp4"
 CONTACT_SHEET = OUT_DIR / "qa_contact_sheet.jpg"
 
@@ -43,8 +42,6 @@ def _extract_segment(
     target_dur: float,
     out_mp4: Path,
 ) -> None:
-    """Trim and normalize a Playwright webm segment to exact 1920x1080 30fps duration."""
-    # Add tpad stop_mode=clone so if a browser frame ends 50ms early we never drop frames
     vf = (
         "fps=30,"
         "scale=1920:1080:force_original_aspect_ratio=decrease,"
@@ -88,7 +85,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,34,&H00FFFFFF,&H00FFFFFF,&HAA0F172A,&HAA0F172A,-1,0,0,0,100,100,0,0,3,12,0,2,120,120,86,1
+Style: Default,DejaVu Sans,34,&H00FFFFFF,&H00FFFFFF,&H260F172A,&H260F172A,-1,0,0,0,100,100,0,0,3,13,0,2,120,120,86,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -121,7 +118,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     ass_path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
 
 
-def assemble_video(burn_subtitles: bool = True) -> Path:
+def assemble_video(burn_subtitles: bool = False) -> Path:
     ffmpeg = _find_ffmpeg()
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     clips_info = json.loads(CLIPS_MANIFEST_PATH.read_text(encoding="utf-8"))
@@ -129,7 +126,6 @@ def assemble_video(burn_subtitles: bool = True) -> Path:
 
     TMP_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 1. Prepare normalized video clip per logical scene
     scene_video_files: list[tuple[Path, float]] = []
     scene_audio_specs: list[tuple[Path, float]] = []
 
@@ -140,7 +136,6 @@ def assemble_video(burn_subtitles: bool = True) -> Path:
         scene_audio_specs.append((audio_path, float(sc["timeline_start_s"])))
 
         if sid == "05_checklist_becker":
-            # Stitch 05a (Full Reonic Checklist) + 05b (Mr. Becker camera roll cutaway) with quick 0.25s dissolve
             c5a = clips_info["05a_full_checklist"]
             c5b = clips_info["05b_becker"]
             d5a = max(1.0, float(c5a["end_s"]) - float(c5a["start_s"]))
@@ -184,7 +179,7 @@ def assemble_video(burn_subtitles: bool = True) -> Path:
             _extract_segment(ffmpeg, ROOT / info["clip"], float(info["start_s"]), target_dur, seg_path)
             scene_video_files.append((seg_path, target_dur))
 
-    # 2. Chain all 8 scene videos with smooth xfade transitions
+    # Chain all 8 scene videos with smooth xfade transitions
     v_inputs: list[str] = []
     for p, _ in scene_video_files:
         v_inputs.extend(["-i", str(p)])
@@ -225,7 +220,7 @@ def assemble_video(burn_subtitles: bool = True) -> Path:
         f"xfade {len(scene_video_files)} video scenes ({cur_total:.2f}s)",
     )
 
-    # 3. Mix & EBU R128 loudness-normalize Gradium voiceover at exact scene timestamps
+    # Mix, brighten vocal presence for lively studio energy, and EBU R128 loudness-normalize narration
     a_inputs: list[str] = []
     a_filters: list[str] = []
     a_mix_refs: list[str] = []
@@ -237,7 +232,11 @@ def assemble_video(burn_subtitles: bool = True) -> Path:
 
     a_filters.append(
         f"{''.join(a_mix_refs)}amix=inputs={len(scene_audio_specs)}:duration=longest:normalize=0,"
-        "loudnorm=I=-16:TP=-1.5:LRA=11[aout]"
+        "highpass=f=80,"
+        "equalizer=f=3200:t=q:w=1.2:g=2.5,"
+        "treble=g=2.0:f=8000,"
+        "acompressor=threshold=-20dB:ratio=2.4:attack=8:release=120:makeup=2,"
+        "loudnorm=I=-15:TP=-1.5:LRA=11[aout]"
     )
 
     audio_track = TMP_DIR / "audio_master.wav"
@@ -259,7 +258,7 @@ def assemble_video(burn_subtitles: bool = True) -> Path:
         "mix & loudnorm Gradium narration",
     )
 
-    # 4. Final encode with optional crisp ASS burned-in subtitles
+    # Final encode with optional crisp ASS burned-in subtitles
     final_vf = "format=yuv420p"
     if burn_subtitles:
         ass_path = TMP_DIR / "subtitles.ass"
@@ -303,7 +302,7 @@ def assemble_video(burn_subtitles: bool = True) -> Path:
         f"final master -> {FINAL_MP4.name}",
     )
 
-    # 5. Build visual QA contact sheet (1 frame every 4s in 5x6 grid)
+    # Build visual QA contact sheet (1 frame every 4s in 5x6 grid)
     _run(
         [
             ffmpeg,
@@ -321,7 +320,6 @@ def assemble_video(burn_subtitles: bool = True) -> Path:
         f"generate QA contact sheet -> {CONTACT_SHEET.name}",
     )
 
-    # Print stream summary via ffprobe if available
     ffprobe = shutil.which("ffprobe")
     if ffprobe:
         res = subprocess.run(
@@ -347,9 +345,10 @@ def assemble_video(burn_subtitles: bool = True) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Assemble final 1080p MP4 from voiceover + Playwright clips.")
-    parser.add_argument("--no-subtitles", action="store_true")
+    parser.add_argument("--subtitles", action="store_true", help="Burn ASS subtitles into the video (off by default)")
+    parser.add_argument("--no-subtitles", action="store_true", help="Omit burned-in subtitles (default)")
     args = parser.parse_args()
-    assemble_video(burn_subtitles=not args.no_subtitles)
+    assemble_video(burn_subtitles=bool(args.subtitles and not args.no_subtitles))
 
 
 if __name__ == "__main__":

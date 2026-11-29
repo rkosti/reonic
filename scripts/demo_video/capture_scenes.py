@@ -25,7 +25,6 @@ CLIPS_MANIFEST_PATH = OUT_DIR / "clips_manifest.json"
 BASE_URL = os.getenv("DEMO_BASE_URL", "http://127.0.0.1:8000")
 VIEWPORT = {"width": 1920, "height": 1080}
 
-# Capture-time-only smooth animated cursor + emerald click ripple + clean scroll helper
 DIRECTOR_INIT_SCRIPT = r"""
 (() => {
   if (window.__demoInstalled) return;
@@ -36,33 +35,21 @@ DIRECTOR_INIT_SCRIPT = r"""
     const style = document.createElement('style');
     style.textContent = `
       html { scroll-behavior: smooth; }
+      body { background: radial-gradient(circle at 20% 20%, #1e293b 0%, #0f172a 100%) !important; }
+      .app-shell { box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55); border-left: 1px solid #334155; border-right: 1px solid #334155; }
       #__demo_cursor {
-        position: fixed;
-        left: 960px;
-        top: 540px;
-        width: 28px;
-        height: 28px;
-        pointer-events: none;
-        z-index: 999999;
-        transform: translate(-3px, -3px);
+        position: fixed; left: 960px; top: 540px; width: 28px; height: 28px;
+        pointer-events: none; z-index: 999999; transform: translate(-3px, -3px);
         transition: left 0.42s cubic-bezier(0.22, 1, 0.36, 1), top 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.12s ease;
         filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.4));
       }
       .__demo_ripple {
-        position: fixed;
-        width: 18px;
-        height: 18px;
-        border-radius: 50%;
-        border: 3px solid #10b981;
-        background: rgba(16, 185, 129, 0.22);
-        pointer-events: none;
-        z-index: 999998;
-        transform: translate(-50%, -50%) scale(0.4);
+        position: fixed; width: 18px; height: 18px; border-radius: 50%;
+        border: 3px solid #10b981; background: rgba(16, 185, 129, 0.22);
+        pointer-events: none; z-index: 999998; transform: translate(-50%, -50%) scale(0.4);
         animation: __demoRippleAnim 0.55s ease-out forwards;
       }
-      @keyframes __demoRippleAnim {
-        to { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
-      }
+      @keyframes __demoRippleAnim { to { transform: translate(-50%, -50%) scale(2.8); opacity: 0; } }
     `;
     document.head.appendChild(style);
     const cur = document.createElement('div');
@@ -92,11 +79,7 @@ DIRECTOR_INIT_SCRIPT = r"""
       document.body.appendChild(r);
       setTimeout(() => r.remove(), 600);
     },
-    setScroll(y) {
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
   };
-
   window.addEventListener('DOMContentLoaded', ensureOverlay);
 })();
 """
@@ -136,11 +119,11 @@ async def _sleep_until(t0: float, target_elapsed_s: float) -> None:
         await asyncio.sleep(remaining)
 
 
-async def _glide_and_click(page: Page, locator_str: str, nth: int = 0, pre_ms: int = 460, post_ms: int = 260) -> None:
+async def _glide_and_click(page: Page, locator_str: str, nth: int = 0, pre_ms: int = 400, post_ms: int = 240) -> None:
     loc = page.locator(locator_str).nth(nth)
     await loc.wait_for(state="visible", timeout=15000)
     await loc.scroll_into_view_if_needed()
-    await asyncio.sleep(0.18)
+    await asyncio.sleep(0.16)
     box = await loc.bounding_box()
     if box:
         cx = box["x"] + box["width"] * 0.5
@@ -153,12 +136,12 @@ async def _glide_and_click(page: Page, locator_str: str, nth: int = 0, pre_ms: i
     await asyncio.sleep(post_ms / 1000.0)
 
 
-async def _glide_hover(page: Page, locator_str: str, nth: int = 0, wait_ms: int = 500) -> None:
+async def _glide_hover(page: Page, locator_str: str, nth: int = 0, wait_ms: int = 480) -> None:
     loc = page.locator(locator_str).nth(nth)
     if await loc.count() == 0:
         return
     await loc.scroll_into_view_if_needed()
-    await asyncio.sleep(0.15)
+    await asyncio.sleep(0.14)
     box = await loc.bounding_box()
     if box:
         cx = box["x"] + box["width"] * 0.5
@@ -167,7 +150,7 @@ async def _glide_hover(page: Page, locator_str: str, nth: int = 0, wait_ms: int 
     await asyncio.sleep(wait_ms / 1000.0)
 
 
-async def _new_recording_context(browser: Browser) -> tuple[BrowserContext, Page]:
+async def _new_recording_context(browser: Browser, with_cursor: bool = True) -> tuple[BrowserContext, Page]:
     ctx = await browser.new_context(
         viewport=VIEWPORT,
         device_scale_factor=1,
@@ -175,7 +158,8 @@ async def _new_recording_context(browser: Browser) -> tuple[BrowserContext, Page
         record_video_size=VIEWPORT,
         accept_downloads=True,
     )
-    await ctx.add_init_script(DIRECTOR_INIT_SCRIPT)
+    if with_cursor:
+        await ctx.add_init_script(DIRECTOR_INIT_SCRIPT)
     page = await ctx.new_page()
     return ctx, page
 
@@ -195,7 +179,7 @@ async def _finalize_video(ctx: BrowserContext, page: Page, dest_name: str) -> Pa
 
 
 async def _capture_card(browser: Browser, html_path: Path, duration_s: float, dest_name: str, qa_name: str) -> dict[str, Any]:
-    ctx, page = await _new_recording_context(browser)
+    ctx, page = await _new_recording_context(browser, with_cursor=False)
     await page.goto(html_path.as_uri(), wait_until="load")
     rec_start = time.monotonic()
     await asyncio.sleep(min(1.6, duration_s * 0.4))
@@ -206,51 +190,37 @@ async def _capture_card(browser: Browser, html_path: Path, duration_s: float, de
 
 
 async def _capture_becker_cutaway(browser: Browser, duration_s: float) -> dict[str, Any]:
-    """Separate clean recording of Mr. Becker (dev_02) highlighting Check Consultant Camera Roll First @ 09:11."""
-    ctx, page = await _new_recording_context(browser)
-    await page.goto(BASE_URL, wait_until="networkidle")
-    await page.wait_for_selector(".scenario-card", timeout=15000)
-
-    # Load and analyze Mr. Becker BEFORE timing window starts so cutaway opens cleanly on Step 2!
-    await page.locator(".scenario-card").nth(1).click()
-    await page.locator("#btn-analyze").click()
-    await page.wait_for_selector("#step-2.active", timeout=60000)
-    await page.wait_for_selector("#missing-list .action-card", timeout=15000)
-
-    # Scroll straight to Missing Required Items where "Check Consultant Camera Roll First" badge sits
-    await page.locator("#missing-list .action-card").first.scroll_into_view_if_needed()
-    await asyncio.sleep(0.35)
-
-    # Mark cutaway start relative to context boot via video elapsed estimate
-    # Better: capture the cutaway in a SECOND clean context OR measure exact wall time from goto!
-    # We'll measure exact time since context creation right now:
-    await page.close()
-    await ctx.close()
-
-    # Wait: dev_02 is now cached on disk, so let's record cleanly starting right as we jump to Step 2 via instant reload?
-    # Even better: open a recording context, load dev_02, note the exact timestamp `t_ready` when Step 2 is visible!
+    """Mobile UI recording of Mr. Becker (dev_02) highlighting Check Camera Roll badge."""
     rec_t0 = time.monotonic()
-    ctx, page = await _new_recording_context(browser)
+    ctx, page = await _new_recording_context(browser, with_cursor=True)
     await page.goto(BASE_URL, wait_until="networkidle")
     await page.wait_for_selector(".scenario-card", timeout=15000)
     await page.locator(".scenario-card").nth(1).click()
     await page.locator("#btn-analyze").click()
-    await page.wait_for_selector("#step-2.active", timeout=60000)
+    await page.wait_for_selector("#view-2.active", timeout=60000)
     await page.wait_for_selector("#missing-list .action-card", timeout=15000)
-    await page.locator("#missing-list .action-card").first.scroll_into_view_if_needed()
+
+    cam_card = page.locator("#missing-list .action-card", has_text="Camera Roll").first
+    if await cam_card.count() > 0:
+        await cam_card.scroll_into_view_if_needed()
+    else:
+        await page.locator("#missing-list .action-card").first.scroll_into_view_if_needed()
     await asyncio.sleep(0.45)
 
     cut_start = time.monotonic() - rec_t0
-    await _glide_hover(page, "#missing-list .badge", nth=0, wait_ms=900)
+    badge_sel = "#missing-list .action-card:has-text('Camera Roll') .badge"
+    if await page.locator(badge_sel).count() > 0:
+        await _glide_hover(page, badge_sel, nth=0, wait_ms=800)
+    else:
+        await _glide_hover(page, "#missing-list .badge", nth=0, wait_ms=800)
     await page.screenshot(path=str(QA_DIR / "qa_05b_becker_camera_roll.png"))
 
-    # Click "View Transcript Mention" if present to show the exact 09:11 spoken quote
-    mention = page.locator("#missing-list .ev-chip")
-    if await mention.count() > 0:
-        await _glide_and_click(page, "#missing-list .ev-chip", nth=0, pre_ms=500, post_ms=1400)
-        await page.screenshot(path=str(QA_DIR / "qa_05b_becker_drawer.png"))
-        await asyncio.sleep(max(0.4, duration_s - (time.monotonic() - (rec_t0 + cut_start)) - 0.8))
-        await _glide_and_click(page, ".drawer button", nth=0, pre_ms=300, post_ms=250)
+    mention_sel = "#missing-list .action-card:has-text('Camera Roll') button:has-text('Transcript')"
+    if await page.locator(mention_sel).count() > 0:
+        await _glide_and_click(page, mention_sel, nth=0, pre_ms=380, post_ms=1100)
+        await page.screenshot(path=str(QA_DIR / "qa_05b_becker_sheet.png"))
+        await _sleep_until(rec_t0 + cut_start, max(0.0, duration_s - 0.8))
+        await _glide_and_click(page, ".sheet button:has-text('Done')", nth=0, pre_ms=260, post_ms=200)
     else:
         await _sleep_until(rec_t0 + cut_start, duration_s)
 
@@ -281,46 +251,38 @@ async def capture_all_scenes() -> dict[str, Any]:
         async with async_playwright() as p:
             launch_kwargs: dict[str, Any] = {
                 "headless": True,
-                "args": [
-                    "--no-sandbox",
-                    "--disable-dev-shm-usage",
-                    "--disable-gpu",
-                    "--font-render-hinting=none",
-                ],
+                "args": ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--font-render-hinting=none"],
             }
-            # Reuse macOS Chromium if running locally and Playwright default isn't installed
             mac_chromium = Path("/Applications/Chromium.app/Contents/MacOS/Chromium")
             if sys.platform == "darwin" and mac_chromium.exists() and not os.getenv("PLAYWRIGHT_BROWSERS_PATH"):
                 launch_kwargs["executable_path"] = str(mac_chromium)
 
             browser = await p.chromium.launch(**launch_kwargs)
             try:
-                # --- 01_intro ---
                 print("[Capture] Recording 01_intro card...")
                 clips_info["01_intro"] = await _capture_card(
                     browser, intro_html, dur_by_id["01_intro"], "01_intro.webm", "qa_01_intro.png"
                 )
 
-                # --- Continuous Live App Session for Mr. Krämer (02 -> 03 -> 04 -> 05a -> 06 -> 07) ---
-                print("[Capture] Recording live app workflow (Mr. Krämer dev_03)...")
+                print("[Capture] Recording mobile UI workflow (demo_8q_kramer)...")
                 rec_t0 = time.monotonic()
                 ctx, page = await _new_recording_context(browser)
                 await page.goto(BASE_URL, wait_until="networkidle")
                 await page.wait_for_selector(".scenario-card", timeout=15000)
                 await asyncio.sleep(0.3)
 
-                # ---- Scene 02: Step 1 Intake + Vonage 2FA + Analyze ----
                 s02_start = time.monotonic() - rec_t0
                 s02_dur = dur_by_id["02_intake"]
                 print(f"[Capture] Scene 02_intake ({s02_dur:.2f}s)...")
-                await _glide_hover(page, ".scenario-card", nth=0, wait_ms=650)
+                await _glide_hover(page, ".scenario-card", nth=0, wait_ms=550)
                 await page.screenshot(path=str(QA_DIR / "qa_02_intake.png"))
-                await _glide_and_click(page, "button:has-text('Send 2FA Code')", pre_ms=500, post_ms=550)
-                await _glide_and_click(page, "#otp-verify-btn", pre_ms=420, post_ms=550)
+                await _glide_and_click(page, "details summary:has-text('Verify Arrival')", pre_ms=360, post_ms=300)
+                await _glide_and_click(page, "button:has-text('Send 6-Digit')", pre_ms=360, post_ms=420)
+                await _glide_and_click(page, "#otp-verify-btn", pre_ms=340, post_ms=380)
                 await _sleep_until(rec_t0 + s02_start, max(0.0, s02_dur - 1.6))
-                await _glide_and_click(page, "#btn-analyze", pre_ms=520, post_ms=200)
-                await page.wait_for_selector("#step-2.active", timeout=60000)
-                await page.wait_for_selector("#hazards-list .action-card", timeout=15000)
+                await _glide_and_click(page, "#btn-analyze", pre_ms=400, post_ms=200)
+                await page.wait_for_selector("#view-2.active", timeout=90000)
+                await page.wait_for_selector("#partner-pipeline .trace-card", timeout=15000)
                 await _sleep_until(rec_t0 + s02_start, s02_dur)
                 s02_end = time.monotonic() - rec_t0
                 clips_info["02_intake"] = {
@@ -329,27 +291,21 @@ async def capture_all_scenes() -> dict[str, Any]:
                     "end_s": round(s02_end, 3),
                 }
 
-                # ---- Scene 03: Step 2 Hazards & Evidence Drawer ----
                 s03_start = time.monotonic() - rec_t0
                 s03_dur = dur_by_id["03_hazards"]
                 print(f"[Capture] Scene 03_hazards ({s03_dur:.2f}s)...")
                 await page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
-                await asyncio.sleep(0.9)
-                await _glide_hover(page, "#step2-kpis .kpi-card", nth=3, wait_ms=700)
-                await page.screenshot(path=str(QA_DIR / "qa_03_hazards.png"))
+                await asyncio.sleep(0.5)
+                await _glide_hover(page, "#partner-pipeline .trace-card", nth=0, wait_ms=850)
+                await page.screenshot(path=str(QA_DIR / "qa_03_pipeline_hazards.png"))
 
-                # Open corrugated asbestos photo in slide-over evidence drawer
-                await _glide_and_click(page, "#hazards-list .action-card >> nth=0 >> .ev-chip", pre_ms=520, post_ms=1700)
-                await page.screenshot(path=str(QA_DIR / "qa_03_drawer_asbestos.png"))
-                await _glide_and_click(page, ".drawer button", pre_ms=420, post_ms=450)
-
-                # Acknowledge hazard 1 & inspect meter cabinet photo
-                await _glide_and_click(page, "#hazards-list .action-card >> nth=0 >> button:has-text('Acknowledge')", pre_ms=420, post_ms=550)
-                if await page.locator("#hazards-list .action-card").count() > 1:
-                    await _glide_and_click(page, "#hazards-list .action-card >> nth=1 >> .ev-chip", pre_ms=480, post_ms=1600)
-                    await page.screenshot(path=str(QA_DIR / "qa_03_drawer_cabinet.png"))
-                    await _glide_and_click(page, ".drawer button", pre_ms=380, post_ms=450)
-                    await _glide_hover(page, "#hazards-list .action-card >> nth=1 >> a.badge", wait_ms=700)
+                if await page.locator("#hazards-list .action-card").count() > 0:
+                    await _glide_and_click(page, "#hazards-list .action-card >> nth=0 >> button:has-text('Gemini Photo')", pre_ms=420, post_ms=1300)
+                    await page.screenshot(path=str(QA_DIR / "qa_03_sheet_asbestos.png"))
+                    await _glide_and_click(page, ".sheet button:has-text('Done')", pre_ms=320, post_ms=300)
+                    await _glide_and_click(page, "#hazards-list .action-card >> nth=0 >> button:has-text('Acknowledge')", pre_ms=340, post_ms=380)
+                    if await page.locator("#hazards-list .action-card").count() > 1:
+                        await _glide_hover(page, "#hazards-list .action-card >> nth=1 >> a.btn", wait_ms=750)
 
                 await _sleep_until(rec_t0 + s03_start, s03_dur)
                 s03_end = time.monotonic() - rec_t0
@@ -359,60 +315,48 @@ async def capture_all_scenes() -> dict[str, Any]:
                     "end_s": round(s03_end, 3),
                 }
 
-                # ---- Scene 04: Side-by-Side Conflicts (0 ms) + Live Photo + Gradium STT ----
                 s04_start = time.monotonic() - rec_t0
                 s04_dur = dur_by_id["04_conflicts_live"]
                 print(f"[Capture] Scene 04_conflicts_live ({s04_dur:.2f}s)...")
-                await page.locator("#conflicts-list .action-card").first.scroll_into_view_if_needed()
-                await asyncio.sleep(0.7)
-                await page.screenshot(path=str(QA_DIR / "qa_04_conflicts.png"))
+                if await page.locator("#conflicts-list .action-card").count() > 0:
+                    await page.locator("#conflicts-list .action-card").first.scroll_into_view_if_needed()
+                    await asyncio.sleep(0.4)
+                    await page.screenshot(path=str(QA_DIR / "qa_04_conflicts.png"))
 
-                # Inspect photo evidence on first conflict
-                first_conf_chips = page.locator("#conflicts-list .action-card").first.locator(".ev-chip")
-                if await first_conf_chips.count() >= 1:
-                    await _glide_and_click(page, "#conflicts-list .action-card >> nth=0 >> .ev-chip", nth=0, pre_ms=420, post_ms=1100)
-                    await _glide_and_click(page, ".drawer button", pre_ms=320, post_ms=300)
-                # Inspect transcript quote (proves apostrophe fix works!)
-                if await first_conf_chips.count() >= 2:
-                    await _glide_and_click(page, "#conflicts-list .action-card >> nth=0 >> .ev-chip", nth=1, pre_ms=420, post_ms=1100)
-                    await page.screenshot(path=str(QA_DIR / "qa_04_transcript_drawer.png"))
-                    await _glide_and_click(page, ".drawer button", pre_ms=320, post_ms=300)
-
-                # Resolve all remaining conflicts in 0 ms via Keep Photo
-                for _ in range(5):
+                for _ in range(4):
                     keep_btns = page.locator("#conflicts-list button:has-text('Keep Photo')")
                     if await keep_btns.count() == 0:
                         break
-                    await _glide_and_click(page, "#conflicts-list button:has-text('Keep Photo')", nth=0, pre_ms=380, post_ms=450)
+                    await _glide_and_click(page, "#conflicts-list button:has-text('Keep Photo')", nth=0, pre_ms=320, post_ms=340)
 
-                # Attach HAK 3x63A sample photo + upload real wall penetration photo for remaining missing slots
-                if await page.locator("#missing-list .action-card").count() > 0:
-                    await page.locator("#missing-list .action-card").first.scroll_into_view_if_needed()
-                    await asyncio.sleep(0.35)
-                    attach_btn = page.locator("#missing-list button:has-text('Attach Sample Photo')")
-                    if await attach_btn.count() > 0:
-                        await _glide_and_click(page, "#missing-list button:has-text('Attach Sample Photo')", nth=0, pre_ms=420, post_ms=1100)
+                voice_btn = page.locator("#missing-list button:has-text('Gradium STT')")
+                if await voice_btn.count() > 0:
+                    await _glide_and_click(page, "#missing-list button:has-text('Gradium STT')", nth=0, pre_ms=360, post_ms=400)
+                else:
+                    await _glide_and_click(page, "#btn-sample-voice", pre_ms=360, post_ms=400)
+                try:
+                    await page.wait_for_function(
+                        "() => !document.querySelector('#missing-list')?.innerText.includes('Roof pitch')",
+                        timeout=15000,
+                    )
+                except Exception:
+                    await asyncio.sleep(2.5)
+                await asyncio.sleep(0.45)
 
-                # If Wall penetration photo slot still open, upload real edge_04 wall penetration photo
-                wall_photo = ROOT / "data" / "generated_images" / "edge_04_wall_penetration_inside_cellar.jpg"
-                if wall_photo.exists() and await page.locator("#missing-list input[type='file']").count() > 0:
-                    await _glide_hover(page, "#missing-list label.btn", nth=0, wait_ms=350)
-                    await page.locator("#missing-list input[type='file']").first.set_input_files(str(wall_photo))
-                    await asyncio.sleep(1.5)
-
-                # Upload live Gradium STT voice note from Quick Capture strip
-                voice_wav = ROOT / "data" / "demo_voice_note.wav"
-                if voice_wav.exists():
-                    await page.locator(".capture-strip").scroll_into_view_if_needed()
-                    await _glide_hover(page, ".capture-strip label:has-text('Voice Note')", wait_ms=420)
+                hak_btn = page.locator("#missing-list button:has-text('Sample HAK')")
+                if await hak_btn.count() > 0:
+                    await _glide_and_click(page, "#missing-list button:has-text('Sample HAK')", nth=0, pre_ms=360, post_ms=400)
                     try:
-                        await page.locator(".capture-strip input[accept*='audio']").set_input_files(str(voice_wav))
-                        # Wait briefly for Gradium STT toast update
-                        await asyncio.sleep(2.4)
-                    except Exception as exc:
-                        print(f"[Capture] Gradium voice note upload skipped cleanly: {exc}")
+                        await page.wait_for_function(
+                            "() => document.querySelector('#v2-kpis')?.innerText.includes('8/8')",
+                            timeout=15000,
+                        )
+                    except Exception:
+                        await asyncio.sleep(2.5)
 
-                await page.screenshot(path=str(QA_DIR / "qa_04_after_fixes.png"))
+                await page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+                await asyncio.sleep(0.55)
+                await page.screenshot(path=str(QA_DIR / "qa_04_all_8_verified.png"))
                 await _sleep_until(rec_t0 + s04_start, s04_dur)
                 s04_end = time.monotonic() - rec_t0
                 clips_info["04_conflicts_live"] = {
@@ -421,20 +365,16 @@ async def capture_all_scenes() -> dict[str, Any]:
                     "end_s": round(s04_end, 3),
                 }
 
-                # ---- Scene 05a: Full Reonic Checklist (first ~45% of scene 05; 05b Becker cutaway takes ~55%) ----
                 s05_total = dur_by_id["05_checklist_becker"]
-                s05a_dur = round(s05_total * 0.44, 3)
+                s05a_dur = round(s05_total * 0.48, 3)
                 s05b_dur = round(s05_total - s05a_dur, 3)
 
                 s05a_start = time.monotonic() - rec_t0
                 print(f"[Capture] Scene 05a_full_checklist ({s05a_dur:.2f}s)...")
-                await page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
-                await asyncio.sleep(0.35)
-                await _glide_and_click(page, "#tab-full-btn", pre_ms=420, post_ms=550)
-                await page.screenshot(path=str(QA_DIR / "qa_05a_full_checklist.png"))
-                await page.evaluate("window.scrollTo({top: 520, behavior: 'smooth'})")
-                await asyncio.sleep(1.5)
-                await page.evaluate("window.scrollTo({top: 1120, behavior: 'smooth'})")
+                await _glide_and_click(page, "#seg-full", pre_ms=360, post_ms=480)
+                await page.screenshot(path=str(QA_DIR / "qa_05a_8q_checklist.png"))
+                await page.evaluate("window.scrollTo({top: 460, behavior: 'smooth'})")
+                await asyncio.sleep(1.4)
                 await _sleep_until(rec_t0 + s05a_start, s05a_dur)
                 s05a_end = time.monotonic() - rec_t0
                 clips_info["05a_full_checklist"] = {
@@ -443,23 +383,21 @@ async def capture_all_scenes() -> dict[str, Any]:
                     "end_s": round(s05a_end, 3),
                 }
 
-                # ---- Scene 06: Step 3 Installer Analytics + Customer Summary ----
                 s06_start = time.monotonic() - rec_t0
                 s06_dur = dur_by_id["06_analytics_inst_cust"]
                 print(f"[Capture] Scene 06_analytics_inst_cust ({s06_dur:.2f}s)...")
-                await _glide_and_click(page, "#footer-right button", pre_ms=450, post_ms=700)
-                await page.wait_for_selector("#step-3.active", timeout=15000)
-                await page.wait_for_selector("#step3-content .svg-frame svg", timeout=15000)
-                await asyncio.sleep(0.8)
-                await _glide_hover(page, "#step3-content .svg-frame", wait_ms=1200)
+                await _glide_and_click(page, "#nav-3", pre_ms=380, post_ms=650)
+                await page.wait_for_selector("#view-3.active", timeout=15000)
+                await page.wait_for_selector("#v3-content .svg-card svg", timeout=15000)
+                await asyncio.sleep(0.6)
+                await _glide_hover(page, "#v3-content .svg-card", wait_ms=950)
                 await page.screenshot(path=str(QA_DIR / "qa_06_step3_installer.png"))
                 await _sleep_until(rec_t0 + s06_start, s06_dur * 0.52)
 
-                # Switch to Customer Summary + open Vonage SMS preview
-                await _glide_and_click(page, "#an-tab-customer", pre_ms=450, post_ms=800)
-                await page.wait_for_selector("#step3-content .svg-frame svg", timeout=15000)
-                await _glide_hover(page, "#step3-content .svg-frame", wait_ms=800)
-                await _glide_and_click(page, "button:has-text('Send Summary')", pre_ms=420, post_ms=700)
+                await _glide_and_click(page, "#an-customer", pre_ms=380, post_ms=650)
+                await page.wait_for_selector("#v3-content .svg-card svg", timeout=15000)
+                await _glide_hover(page, "#v3-content .svg-card", wait_ms=700)
+                await _glide_and_click(page, "button:has-text('Send Homeowner SMS')", pre_ms=360, post_ms=600)
                 await page.screenshot(path=str(QA_DIR / "qa_06_step3_customer.png"))
                 await _sleep_until(rec_t0 + s06_start, s06_dur)
                 s06_end = time.monotonic() - rec_t0
@@ -469,25 +407,20 @@ async def capture_all_scenes() -> dict[str, Any]:
                     "end_s": round(s06_end, 3),
                 }
 
-                # ---- Scene 07: Step 3 Final Analysis & Benchmarks + Export JSON ----
                 s07_start = time.monotonic() - rec_t0
                 s07_dur = dur_by_id["07_final_bench_export"]
                 print(f"[Capture] Scene 07_final_bench_export ({s07_dur:.2f}s)...")
                 await page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
-                await _glide_and_click(page, "#an-tab-final_analysis", pre_ms=450, post_ms=850)
-                await page.wait_for_selector(".bench-table", timeout=15000)
-                await _glide_hover(page, ".bench-table", wait_ms=1400)
+                await _glide_and_click(page, "#an-final_analysis", pre_ms=380, post_ms=700)
+                await page.wait_for_selector("table.bench", timeout=15000)
+                await _glide_hover(page, "table.bench", wait_ms=1300)
                 await page.screenshot(path=str(QA_DIR / "qa_07_step3_benchmarks.png"))
 
-                await _sleep_until(rec_t0 + s07_start, max(0.0, s07_dur - 3.2))
-                # Click Export JSON for Planner if unlocked (hover otherwise)
-                export_btn = page.locator("#footer-right button")
-                if not await export_btn.is_disabled():
-                    async with page.expect_download(timeout=5000) as _:
-                        await _glide_and_click(page, "#footer-right button", pre_ms=520, post_ms=900)
-                else:
-                    await _glide_hover(page, "#footer-right button", wait_ms=900)
-                await page.screenshot(path=str(QA_DIR / "qa_07_export_done.png"))
+                await _sleep_until(rec_t0 + s07_start, max(0.0, s07_dur - 3.6))
+                await _glide_hover(page, "#export-card button.btn-primary", wait_ms=420)
+                await page.goto(f"{BASE_URL}/api/visits/demo_8q_kramer/export-html", wait_until="networkidle")
+                await asyncio.sleep(0.45)
+                await page.screenshot(path=str(QA_DIR / "qa_07_export_report.png"))
                 await _sleep_until(rec_t0 + s07_start, s07_dur + 0.35)
                 s07_end = time.monotonic() - rec_t0
                 clips_info["07_final_bench_export"] = {
@@ -498,11 +431,9 @@ async def capture_all_scenes() -> dict[str, Any]:
 
                 await _finalize_video(ctx, page, "kramer_live.webm")
 
-                # --- Scene 05b: Mr. Becker (dev_02) Camera-Roll Cutaway ---
                 print(f"[Capture] Recording 05b_becker cutaway ({s05b_dur:.2f}s)...")
                 clips_info["05b_becker"] = await _capture_becker_cutaway(browser, s05b_dur)
 
-                # --- 08_outro ---
                 print("[Capture] Recording 08_outro card...")
                 clips_info["08_outro"] = await _capture_card(
                     browser, outro_html, dur_by_id["08_outro"], "08_outro.webm", "qa_08_outro.png"

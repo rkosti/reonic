@@ -19,7 +19,8 @@ def main() -> None:
     parser.add_argument("--provider", choices=["gradium", "gemini", "custom"], default="gradium")
     parser.add_argument("--voice-id", default=None, help="Optional Gradium voice_id or Gemini voice name")
     parser.add_argument("--force-tts", action="store_true", help="Regenerate cached TTS WAVs")
-    parser.add_argument("--no-subtitles", action="store_true", help="Omit burned-in subtitles")
+    parser.add_argument("--subtitles", action="store_true", help="Burn subtitles into the MP4 (default: off)")
+    parser.add_argument("--no-subtitles", action="store_true", help="Omit burned-in subtitles (default)")
     parser.add_argument("--only-tts", action="store_true", help="Stop after generating TTS + manifest")
     parser.add_argument("--only-assemble", action="store_true", help="Skip TTS & Playwright capture, re-run FFmpeg master")
     args = parser.parse_args()
@@ -30,7 +31,8 @@ def main() -> None:
             return
         asyncio.run(capture_all_scenes())
 
-    assemble_video(burn_subtitles=not args.no_subtitles)
+    burn_subtitles = bool(args.subtitles and not args.no_subtitles)
+    assemble_video(burn_subtitles=burn_subtitles)
 
 
 if __name__ == "__main__":

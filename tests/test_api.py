@@ -13,6 +13,7 @@ def test_bootstrap_and_custom_visit_lifecycle():
     cl_ids = {c["id"] for c in data["checklists"]}
     assert "checklist.example.en" in cl_ids
     assert "pv_express_conditional.en" in cl_ids
+    assert "site_visit_demo_8q.en" in cl_ids
 
     # 2. Create a blank visit on pv_express_conditional.en
     r_create = client.post(
@@ -65,7 +66,7 @@ def test_bootstrap_and_custom_visit_lifecycle():
         assert r_diag.status_code == 200
         d = r_diag.json()
         assert "<svg" in d["svg"]
-        assert d["source"] in ("f13_espresso", "fallback")
+        assert d["source"] in ("native_live_svg", "f13_espresso", "fallback")
 
     # 8. Modify, acknowledge, and dismiss a hazard flag
     r_missing_flag = client.patch(f"/api/visits/{vid}/flags/nonexistent", json={"acknowledged": True})

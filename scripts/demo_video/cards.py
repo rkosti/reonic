@@ -17,8 +17,8 @@ def _img_data_uri(rel_path: str) -> str:
 
 
 def render_intro_card_html() -> str:
-    asbestos_uri = _img_data_uri("Images/Gemini_Generated_Image_1l7ird1l7ird1l7i.jpeg")
-    cabinet_uri = _img_data_uri("Images/Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg")
+    asbestos_uri = _img_data_uri("Images/Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg")
+    cabinet_uri = _img_data_uri("Images/Gemini_Generated_Image_1l7ird1l7ird1l7i.jpeg")
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -41,7 +41,7 @@ def render_intro_card_html() -> str:
   .wrap {{
     position: relative; z-index: 2;
     width: 100%; height: 100%;
-    padding: 88px 104px 156px;
+    padding: 88px 104px 96px;
     display: grid;
     grid-template-columns: 1.15fr 0.85fr;
     gap: 64px;
@@ -154,12 +154,12 @@ def render_intro_card_html() -> str:
 
 def render_outro_card_html() -> str:
     partners = [
-        ("Google DeepMind", "Gemini 4 Vision + Nano Banana Pro"),
-        ("Gradium", "Post-Visit STT & Demo TTS"),
+        ("Google DeepMind", "Gemini 4 Vision & Reasoning"),
+        ("Gradium", "Field Audio STT & Demo TTS"),
         ("Tavily", "Live TRGS 519 & VDE Citations"),
         ("Vonage", "2FA Arrival & Homeowner SMS"),
-        ("F13 Espresso", "Editable Vector SVG Analytics"),
         ("ClickHouse", "ClickStack OpenTelemetry"),
+        ("Reonic Schema", "Live Native SVG & HTML/PDF"),
     ]
     partner_html = "".join(
         f'<div class="p-card"><div class="p-name">{name}</div><div class="p-role">{role}</div></div>'
@@ -187,7 +187,7 @@ def render_outro_card_html() -> str:
   .wrap {{
     position: relative; z-index: 2;
     width: 100%; height: 100%;
-    padding: 84px 116px 168px;
+    padding: 84px 116px 96px;
     display: flex; flex-direction: column; justify-content: center; gap: 40px;
   }}
   .eyebrow {{
@@ -250,9 +250,9 @@ def render_outro_card_html() -> str:
         <div class="m-desc">Native Reonic h360Offer schema — planners only confirm flagged conflicts &amp; gaps.</div>
       </div>
       <div class="m-card">
-        <div class="m-big">€8,700</div>
+        <div class="m-big">€8,700+</div>
         <div class="m-title">Surprises Caught Early</div>
-        <div class="m-desc">Asbestos roof, Diazed cabinet &amp; bridging scaffolding caught before quoting.</div>
+        <div class="m-desc">Asbestos roof, Diazed cabinet &amp; blocked scaffolding caught before quoting.</div>
       </div>
       <div class="m-card">
         <div class="m-big">100.0%</div>

@@ -14,7 +14,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from scripts.demo_video.storyboard import CROSSFADE_S, SCENES, SceneSpec
+from scripts.demo_video.storyboard import CROSSFADE_S, SCENES
 
 ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
@@ -24,15 +24,16 @@ AUDIO_DIR = OUT_DIR / "audio"
 MANIFEST_PATH = OUT_DIR / "manifest.json"
 SRT_PATH = ROOT / "reonic_demo_2min.srt"
 
-# Default English Gradium voice ("Emma" / clear neutral narrator); overridable via --voice-id
+# Default lively English Gradium voice ("Harper" / bright energetic narrator, with Emma fallback); overridable via --voice-id
+# Gradium json_config: negative padding_bonus speeds up pacing; higher temp adds expressive liveliness
 DEFAULT_GRADIUM_VOICE_ID = os.getenv("GRADIUM_TTS_VOICE_ID", "YTpq7expH9539ERJ")
-DEFAULT_GEMINI_VOICE = os.getenv("GEMINI_TTS_VOICE", "Kore")
+DEFAULT_GRADIUM_STYLE_SIG = "lively_v2_pb-0.75_temp0.92"
+DEFAULT_GEMINI_VOICE = os.getenv("GEMINI_TTS_VOICE", "Puck")
 
 
 def _normalize_wav_bytes(raw_bytes: bytes) -> tuple[bytes, float]:
     """Repair streaming WAV headers (0xFFFFFFFF data length) and return clean WAV bytes + exact duration."""
     if raw_bytes[:4] == b"RIFF" and raw_bytes[8:12] == b"WAVE":
-        # Parse chunks manually to extract fmt and data cleanly even if RIFF/data sizes are 0xFFFFFFFF
         pos = 12
         channels = 1
         sample_rate = 48000
@@ -72,7 +73,6 @@ def _normalize_wav_bytes(raw_bytes: bytes) -> tuple[bytes, float]:
             duration = (trimmed_len / frame_bytes) / float(sample_rate)
             return buf.getvalue(), duration
 
-    # Fallback: try reading via stdlib wave directly
     with wave.open(io.BytesIO(raw_bytes), "rb") as wf:
         duration = wf.getnframes() / float(wf.getframerate())
     return raw_bytes, duration
@@ -101,9 +101,16 @@ async def _synth_gradium(text: str, voice_id: str) -> bytes:
         raise RuntimeError("GRADIUM_API_KEY / gradium key not set in .env")
 
     client = gradium.GradiumClient(api_key=api_key)
+    lively_cfg = {
+        "padding_bonus": -0.75,
+        "temp": 0.92,
+        "cfg_coef": 2.0,
+        "rewrite_rules": "en",
+    }
     setup: dict[str, Any] = {
         "model_name": "default",
         "output_format": "wav",
+        "json_config": lively_cfg,
     }
     if voice_id and voice_id != "default":
         setup["voice_id"] = voice_id
@@ -114,12 +121,24 @@ async def _synth_gradium(text: str, voice_id: str) -> bytes:
         res = await client.tts(setup=setup, text=text)
         return _extract_gradium_bytes(res)
     except Exception as first_err:
-        if "voice_id" in setup:
-            # Retry with default voice profile if explicit voice_id rejected
+        # Retry with minimal lively padding_bonus if a json_config parameter is rejected
+        print(f"[TTS/gradium] Retrying with minimal lively json_config after: {first_err}")
+        retry_setup = {
+            "model_name": "default",
+            "output_format": "wav",
+            "json_config": {"padding_bonus": -0.75, "rewrite_rules": "en"},
+        }
+        if voice_id and voice_id != "default":
+            retry_setup["voice_id"] = voice_id
+        else:
+            retry_setup["voice"] = "default"
+        try:
+            res = await client.tts(setup=retry_setup, text=text)
+            return _extract_gradium_bytes(res)
+        except Exception:
             fallback_setup = {"model_name": "default", "voice": "default", "output_format": "wav"}
             res = await client.tts(setup=fallback_setup, text=text)
             return _extract_gradium_bytes(res)
-        raise first_err
 
 
 def _synth_gemini(text: str, voice: str) -> bytes:
@@ -201,7 +220,8 @@ async def generate_all_voiceovers(
     timeline_cursor = 0.0
 
     for i, sc in enumerate(SCENES):
-        sig = hashlib.sha256(f"{provider}|{effective_voice}|{sc.tts_text}".encode()).hexdigest()[:12]
+        style_tag = DEFAULT_GRADIUM_STYLE_SIG if provider == "gradium" else "lively_gemini"
+        sig = hashlib.sha256(f"{provider}|{effective_voice}|{style_tag}|{sc.tts_text}".encode()).hexdigest()[:12]
         out_wav = AUDIO_DIR / f"{sc.scene_id}_{provider}_{sig}.wav"
 
         if provider == "custom":

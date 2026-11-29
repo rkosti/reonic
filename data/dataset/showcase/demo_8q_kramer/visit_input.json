@@ -1,0 +1,67 @@
+{
+  "visit_id": "demo_8q_kramer",
+  "title": "Mr. Krämer — Focused 8-Question Site Visit (PV + Heat Pump)",
+  "checklist_id": "site_visit_demo_8q.en",
+  "homeowner_phone": "4915162495729",
+  "arrival_verified": false,
+  "otp_code": null,
+  "photo_map": {
+    "photo_01": "Images/Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg",
+    "photo_02": "Images/Gemini_Generated_Image_63anpk63anpk63an.jpeg",
+    "photo_03": "Images/Gemini_Generated_Image_1l7ird1l7ird1l7i.jpeg",
+    "photo_04": "data/generated_images/edge_01_hot_water_tank_300l.jpg"
+  },
+  "transcript": {
+    "meetingName": "Site visit — Mr. Krämer (8-Question Guided Demo)",
+    "segments": [
+      {
+        "timeSeconds": 8.0,
+        "speaker": "Consultant",
+        "text": "Thanks for having me, Mr. Krämer. You're looking for a 7 to 10 kWp PV system installed as soon as possible?",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 16.5,
+        "speaker": "Homeowner (Mr. Krämer)",
+        "text": "Yes, 7 to 10 kWp solar and we want it carried out as soon as possible.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 48.0,
+        "speaker": "Homeowner (Mr. Krämer)",
+        "text": "For hot water, we don't have any storage tank at all — just a small instantaneous water heater.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 74.0,
+        "speaker": "Homeowner (Mr. Krämer)",
+        "text": "Also our electrical meter cabinet in the cellar was redone recently, so it definitely doesn't need replacing.",
+        "source_type": "transcript"
+      },
+      {
+        "timeSeconds": 102.0,
+        "speaker": "Consultant",
+        "text": "Got it — let me grab a quick photo of the service connection box down by the main wall before we head up.",
+        "source_type": "transcript"
+      }
+    ]
+  },
+  "photo_observations": {},
+  "stage2": {
+    "claims": [],
+    "photo_promises": [],
+    "transcript_hazards": [],
+    "unlisted_transcript_hazard": null
+  },
+  "human_overrides": {},
+  "flag_overrides": {},
+  "items": {},
+  "visible_item_ids": [],
+  "flags": [],
+  "api_trace": [],
+  "export_gate": {
+    "ready": false,
+    "blocking_items": [],
+    "pending_signatures": []
+  }
+}

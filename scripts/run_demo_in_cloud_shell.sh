@@ -1,17 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build the 2-minute 1080p demo video inside Google Cloud Shell (/tmp/reonic-demo)
-# Zero Homebrew / Playwright / FFmpeg installs on the local Mac.
-# Usage: bash scripts/run_demo_in_cloud_shell.sh [--provider gradium|gemini] [--voice-id ...]
+# Launch the 2-minute 1080p demo video build in a PERSISTENT Google Cloud Shell session.
+# Outputs persist permanently in Cloud Shell's $HOME/reonic-persistent/output/
+# (plus GCS backup) so you can safely close your Mac and download later anytime!
+#
+# Usage:
+#   bash scripts/run_demo_in_cloud_shell.sh [--detach] [--provider gradium|gemini]
 
 export CLOUDSDK_METRICS_ENVIRONMENT="${CLOUDSDK_METRICS_ENVIRONMENT:+$CLOUDSDK_METRICS_ENVIRONMENT }datacloud.antigravity"
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUNDLE="/tmp/reonic_cloud_bundle.tar.gz"
-EXTRA_ARGS="$*"
+DETACH=0
+WORKER_ARGS=()
 
-echo "=== 1/4 Packing minimal workspace bundle (~45 MB) ==="
+for arg in "$@"; do
+  if [ "$arg" = "--detach" ]; then
+    DETACH=1
+  else
+    WORKER_ARGS+=("$arg")
+  fi
+done
+
+echo "=== 1/4 Packing workspace bundle ==="
 rm -f "$BUNDLE"
 tar -czf "$BUNDLE" \
   -C "$REPO_ROOT" \
@@ -24,75 +36,50 @@ tar -czf "$BUNDLE" \
   checklist \
   data/cache \
   data/dataset \
-  data/diagrams \
   data/generated_images \
   data/results.json \
   data/demo_voice_note.wav \
   data_reonic_big_hack \
   Images \
   scripts \
+  tests \
   pyproject.toml \
   .env
 
 ls -lh "$BUNDLE"
 
-echo "=== 2/4 Uploading bundle to Cloud Shell (/tmp) ==="
+echo "=== 2/4 Uploading bundle to Cloud Shell ==="
 gcloud cloud-shell scp "localhost:$BUNDLE" "cloudshell:/tmp/reonic_cloud_bundle.tar.gz"
 
-echo "=== 3/4 Running Playwright + Gradium TTS + FFmpeg build in Cloud Shell ==="
-gcloud cloud-shell ssh --authorize-session --command="bash -s" <<REMOTE_EOF
-set -euo pipefail
-WORK=/tmp/reonic-demo
-export PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers
+echo "=== 3/4 Launching persistent detached build inside Cloud Shell (\$HOME/reonic-persistent/output) ==="
+EXTRA_STR="${WORKER_ARGS[*]:-}"
+gcloud cloud-shell ssh --authorize-session --command="set -e
+mkdir -p /tmp/reonic-demo \"\$HOME/reonic-persistent/output\"
+tar -xzf /tmp/reonic_cloud_bundle.tar.gz -C /tmp/reonic-demo
+chmod +x /tmp/reonic-demo/scripts/demo_video/cloud_shell_worker.sh
+nohup setsid bash /tmp/reonic-demo/scripts/demo_video/cloud_shell_worker.sh ${EXTRA_STR} > \"\$HOME/reonic-persistent/output/build.log\" 2>&1 < /dev/null &
+echo \"Detached PID=\$! — safe to close Mac. Log: \$HOME/reonic-persistent/output/build.log\""
 
-trap 'rm -f "\$WORK/.env" /tmp/reonic_cloud_bundle.tar.gz' EXIT
+rm -f "$BUNDLE"
 
-mkdir -p "\$WORK"
-tar -xzf /tmp/reonic_cloud_bundle.tar.gz -C "\$WORK"
-chmod 600 "\$WORK/.env"
-mkdir -p "\$WORK/data/visits" "\$WORK/data/uploads" "\$WORK/data/custom_checklists"
-
-# Ensure ffmpeg + fonts are available
-if ! command -v ffmpeg >/dev/null 2>&1; then
-  sudo apt-get update -qq
-  sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-elif [ ! -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf ]; then
-  sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core
+if [ "$DETACH" -eq 1 ]; then
+  echo "=== Running in detached persistent Cloud Shell mode ==="
+  echo "Download anytime later with: bash scripts/download_from_cloud_shell.sh"
+  exit 0
 fi
 
-# Setup isolated venv inside /tmp (avoids 5 GB \$HOME quota)
-if [ ! -x "\$WORK/.venv/bin/python" ]; then
-  python3 -m venv "\$WORK/.venv"
-  "\$WORK/.venv/bin/pip" install -q --upgrade pip
-fi
+echo "=== 4/4 Waiting for Cloud Shell build to finish (safe to Ctrl-C / close Mac — job keeps running!) ==="
+while true; do
+  RAW_STATUS="$(gcloud cloud-shell ssh --command='cat "$HOME/reonic-persistent/output/status.txt" 2>/dev/null || echo STARTING' 2>/dev/null | tr -d '\r' || echo RUNNING)"
+  STATUS="$(printf '%s\n' "$RAW_STATUS" | grep -oE 'DONE|RUNNING|STARTING|FAILED[^[:cntrl:]]*' | tail -n 1 || echo RUNNING)"
+  echo "[$(date +%H:%M:%S)] Cloud Shell status: $STATUS"
+  if [ "$STATUS" = "DONE" ]; then
+    break
+  elif [[ "$STATUS" == FAILED* ]]; then
+    gcloud cloud-shell ssh --command='tail -n 60 "$HOME/reonic-persistent/output/build.log"'
+    exit 1
+  fi
+  sleep 12
+done
 
-"\$WORK/.venv/bin/pip" install -q \
-  fastapi "uvicorn[standard]" python-multipart pydantic python-dotenv httpx pillow \
-  google-genai gradium websockets vonage vonage-messages \
-  opentelemetry-sdk opentelemetry-exporter-otlp-proto-http opentelemetry-instrumentation-fastapi \
-  playwright
-
-# Install Chromium + Linux system libraries once into /tmp/pw-browsers
-if [ ! -d "\$PLAYWRIGHT_BROWSERS_PATH" ] || [ -z "\$(ls -A "\$PLAYWRIGHT_BROWSERS_PATH" 2>/dev/null || true)" ]; then
-  "\$WORK/.venv/bin/playwright" install chromium
-  sudo "\$WORK/.venv/bin/playwright" install-deps chromium
-fi
-
-cd "\$WORK"
-"\$WORK/.venv/bin/python" scripts/build_demo_video.py --provider gradium ${EXTRA_ARGS}
-
-# Package QA frames for easy download
-tar -czf /tmp/reonic_qa_frames.tar.gz -C "\$WORK/data/demo_video" qa_contact_sheet.jpg qa_frames manifest.json
-ls -lh "\$WORK/reonic_demo_2min.mp4" "\$WORK/reonic_demo_2min.srt" /tmp/reonic_qa_frames.tar.gz
-REMOTE_EOF
-
-echo "=== 4/4 Downloading rendered video, SRT & QA frames back locally ==="
-mkdir -p "$REPO_ROOT/data/demo_video"
-gcloud cloud-shell scp "cloudshell:/tmp/reonic-demo/reonic_demo_2min.mp4" "localhost:$REPO_ROOT/reonic_demo_2min.mp4"
-gcloud cloud-shell scp "cloudshell:/tmp/reonic-demo/reonic_demo_2min.srt" "localhost:$REPO_ROOT/reonic_demo_2min.srt"
-gcloud cloud-shell scp "cloudshell:/tmp/reonic_qa_frames.tar.gz" "localhost:/tmp/reonic_qa_frames.tar.gz"
-tar -xzf /tmp/reonic_qa_frames.tar.gz -C "$REPO_ROOT/data/demo_video"
-rm -f "$BUNDLE" /tmp/reonic_qa_frames.tar.gz
-
-echo "=== DONE ==="
-ls -lh "$REPO_ROOT/reonic_demo_2min.mp4" "$REPO_ROOT/reonic_demo_2min.srt" "$REPO_ROOT/data/demo_video/qa_contact_sheet.jpg"
+bash "$REPO_ROOT/scripts/download_from_cloud_shell.sh"
